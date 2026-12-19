@@ -65,19 +65,25 @@
   .phone-field .prefix{display:inline-flex;align-items:center;padding:0 .7rem;background:#e2f6d5;color:#163300;border-right:1px solid #d9dcd2;font-size:.8rem;font-weight:800}
   .phone-field .field{border:0;border-radius:0;box-shadow:none;flex:1;min-width:0}
   .phone-field .field:focus{box-shadow:none}
+  .farmers-scene{width:min(100%,580px);margin-inline:auto}
   .farmers-scene svg{display:block;width:100%;height:auto}
-  .f-wave{transform-box:fill-box;animation:fWave 1.7s ease-in-out infinite alternate}
-  .f-wave--r{transform-origin:12% 88%}
-  .f-wave--l{transform-origin:88% 88%}
-  @keyframes fWave{from{transform:rotate(-13deg)}to{transform:rotate(15deg)}}
-  .farmer{animation:fBob 2.6s ease-in-out infinite alternate}
-  @keyframes fBob{from{transform:translateY(0)}to{transform:translateY(-5px)}}
-  .f-eyes{transform-box:fill-box;transform-origin:center;animation:fBlink 4.8s infinite}
-  @keyframes fBlink{0%,91%,100%{transform:scaleY(1)}94%,97%{transform:scaleY(.08)}}
-  .f-spark{transform-box:fill-box;transform-origin:center;animation:fSpark 2.2s ease-in-out infinite}
-  @keyframes fSpark{0%,100%{transform:scale(.55) rotate(0deg);opacity:.35}50%{transform:scale(1.15) rotate(20deg);opacity:1}}
-  .farmers-scene:hover .f-wave{animation-duration:.65s}
-  @media (prefers-reduced-motion: reduce){.f-wave,.farmer,.f-eyes,.f-spark{animation:none !important}}
+  .farmer{transform-box:fill-box;transform-origin:50% 100%;animation:fSway var(--sway,3.6s) ease-in-out var(--d,0s) infinite alternate}
+  @keyframes fSway{from{transform:rotate(-1.5deg) translateY(0)}to{transform:rotate(1.5deg) translateY(-3px)}}
+  .f-head{transform-box:fill-box;transform-origin:50% 88%;animation:fTilt var(--tilt,4.4s) ease-in-out var(--d,0s) infinite alternate}
+  @keyframes fTilt{from{transform:rotate(-2.6deg)}to{transform:rotate(2.6deg)}}
+  .f-wave{transform-box:fill-box;animation:fWave var(--wave,2.9s) ease-in-out var(--d,0s) infinite}
+  .f-wave--r{transform-origin:10% 90%}
+  .f-wave--l{transform-origin:90% 90%}
+  @keyframes fWave{0%,100%{transform:rotate(-9deg)}22%{transform:rotate(13deg)}48%{transform:rotate(-15deg)}72%{transform:rotate(9deg)}}
+  .f-hand{transform-box:fill-box;transform-origin:50% 90%;animation:fHand var(--wave,2.9s) ease-in-out calc(var(--d,0s) - .18s) infinite}
+  @keyframes fHand{0%,100%{transform:rotate(10deg)}22%{transform:rotate(-14deg)}48%{transform:rotate(16deg)}72%{transform:rotate(-8deg)}}
+  .f-prop{transform-box:fill-box;transform-origin:50% 100%;animation:fProp var(--sway,3.6s) ease-in-out var(--d,0s) infinite alternate}
+  @keyframes fProp{from{transform:rotate(1.6deg) translateY(0)}to{transform:rotate(-1.6deg) translateY(-4px)}}
+  .f-spark{transform-box:fill-box;transform-origin:center;animation:fSpark 2.6s ease-in-out infinite}
+  @keyframes fSpark{0%,100%{transform:scale(.6) rotate(0deg) translateY(2px);opacity:.4}50%{transform:scale(1.12) rotate(18deg) translateY(-3px);opacity:1}}
+  .farmers-scene:hover .f-wave{animation-duration:1.15s}
+  .farmers-scene:hover .farmer{animation-duration:1.7s}
+  @media (prefers-reduced-motion: reduce){.f-wave,.f-hand,.farmer,.f-head,.f-prop,.f-spark{animation:none !important}}
 </style>
 <meta name="robots" content="noindex, nofollow">
 </head>
@@ -113,130 +119,174 @@
     </div>
 
     <div class="farmers-scene relative mt-auto" aria-hidden="false">
-      <svg viewBox="0 0 820 360" role="img" aria-label="Lima petani Indonesia melambaikan tangan menyapa pengunjung" preserveAspectRatio="xMidYMax meet">
+      <svg viewBox="0 0 820 380" role="img" aria-label="Lima petani Indonesia setengah badan melambaikan tangan menyapa pengunjung" preserveAspectRatio="xMidYMax meet">
         <title>Lima petani menyapa</title>
 
-        <!-- Petani 1: caping, kemeja terakota, memegang cangkul -->
-        <g class="farmer" style="animation-delay:-.2s">
-          <path d="M45 360 L52 205 Q95 182 138 205 L145 360 Z" fill="#c65d3a"/>
-          <path d="M38 215 L30 335" stroke="#8a5a33" stroke-width="7" stroke-linecap="round"/>
-          <path d="M30 335 L14 352 L38 354 L44 338 Z" fill="#9aa5ad"/>
-          <path d="M52 205 L38 215" stroke="#c65d3a" stroke-width="19" stroke-linecap="round"/>
-          <ellipse cx="95" cy="122" rx="34" ry="39" fill="#a9713f"/>
-          <path d="M22 108 Q95 28 168 108 Q95 86 22 108 Z" fill="#dcb36a"/>
-          <path d="M58 86 Q95 52 132 86" fill="none" stroke="#b98d45" stroke-width="4" stroke-linecap="round"/>
-          <g class="f-eyes"><ellipse cx="82" cy="120" rx="4" ry="6" fill="#2b2118"/><ellipse cx="108" cy="120" rx="4" ry="6" fill="#2b2118"/></g>
-          <path d="M84 140 Q95 150 106 140" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
-          <ellipse cx="72" cy="134" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <ellipse cx="118" cy="134" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <g class="f-wave f-wave--r" style="animation-delay:-.3s">
-            <path d="M136 218 L170 158 L187 120" fill="none" stroke="#a9713f" stroke-width="16" stroke-linecap="round"/>
-            <path d="M136 218 L156 184" fill="none" stroke="#c65d3a" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="189" cy="112" r="12" fill="#a9713f"/>
-            <path d="M181 104 L176 90 M190 101 L189 86 M199 105 L203 92" stroke="#a9713f" stroke-width="5" stroke-linecap="round"/>
+        <!-- 1. Petani caping, sweater terakota -->
+        <g class="farmer" style="--d:-.4s;--sway:3.8s;--wave:3s;--tilt:4.6s">
+          <path d="M95 52 Q178 66 176 190 Q174 300 128 344 Q96 374 52 346 Q6 316 10 196 Q13 78 95 52 Z" fill="#8aa884"/>
+          <path d="M42 380 L50 252 Q95 232 140 252 L148 380 Z" fill="#c96f4a"/>
+          <path d="M66 292 q10 8 20 0 M96 318 q10 8 20 0 M70 338 q10 8 20 0" fill="none" stroke="#a85638" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>
+          <path d="M50 258 L38 252" stroke="#c96f4a" stroke-width="24" stroke-linecap="round"/>
+          <path d="M42 256 L34 330" stroke="#8a5a33" stroke-width="7" stroke-linecap="round"/>
+          <path d="M34 330 L20 352 L42 350 L48 334 Z" fill="#9aa5ad"/>
+          <g class="f-head" style="--d:-1.2s">
+            <ellipse cx="95" cy="142" rx="36" ry="42" fill="#a9713f"/>
+            <path d="M18 126 Q95 40 172 126 Q95 104 18 126 Z" fill="#dcb36a"/>
+            <path d="M56 102 Q95 66 134 102" fill="none" stroke="#b98d45" stroke-width="4" stroke-linecap="round"/>
+            <path d="M68 146 q7 7 14 0 M108 146 q7 7 14 0" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M82 170 Q95 181 108 170" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="70" cy="162" rx="8" ry="5" fill="#e08a5c" opacity=".7"/>
+            <ellipse cx="120" cy="162" rx="8" ry="5" fill="#e08a5c" opacity=".7"/>
+          </g>
+          <g class="f-wave f-wave--r" style="--d:-.8s">
+            <path d="M138 262 L168 206" stroke="#c96f4a" stroke-width="25" stroke-linecap="round"/>
+            <path d="M168 206 L186 158" stroke="#a9713f" stroke-width="17" stroke-linecap="round"/>
+            <g class="f-hand" style="--d:-.8s">
+              <circle cx="189" cy="148" r="13" fill="#a9713f"/>
+              <path d="M180 139 L174 122 M189 136 L188 119 M198 140 L203 125" stroke="#a9713f" stroke-width="5.5" stroke-linecap="round"/>
+            </g>
           </g>
         </g>
 
-        <!-- Petani 2: hijab, gaun mustard, membawa keranjang sayur -->
-        <g class="farmer" style="animation-delay:-1.1s">
-          <path d="M215 360 L224 210 Q265 188 306 210 L315 360 Z" fill="#e9a13b"/>
-          <circle cx="245" cy="260" r="5" fill="#fff3d6" opacity=".8"/><circle cx="285" cy="300" r="5" fill="#fff3d6" opacity=".8"/><circle cx="255" cy="325" r="5" fill="#fff3d6" opacity=".8"/>
-          <path d="M265 62 Q312 78 310 140 Q309 198 322 222 L208 222 Q221 198 220 140 Q218 78 265 62 Z" fill="#b65c4d"/>
-          <ellipse cx="265" cy="122" rx="31" ry="36" fill="#e0ac69"/>
-          <path d="M234 108 Q265 88 296 108 Q265 98 234 108 Z" fill="#b65c4d"/>
-          <g class="f-eyes" style="animation-delay:-1.6s"><ellipse cx="252" cy="122" rx="4" ry="6" fill="#2b2118"/><ellipse cx="278" cy="122" rx="4" ry="6" fill="#2b2118"/></g>
-          <path d="M254 142 Q265 152 276 142" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
-          <ellipse cx="241" cy="137" rx="7" ry="4.5" fill="#e08a5c" opacity=".7"/>
-          <ellipse cx="289" cy="137" rx="7" ry="4.5" fill="#e08a5c" opacity=".7"/>
-          <g class="f-wave f-wave--l" style="animation-delay:-.9s">
-            <path d="M224 220 L196 162 L181 124" fill="none" stroke="#e0ac69" stroke-width="16" stroke-linecap="round"/>
-            <path d="M224 220 L208 188" fill="none" stroke="#e9a13b" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="179" cy="116" r="12" fill="#e0ac69"/>
-            <path d="M171 108 L165 94 M180 105 L179 90 M189 109 L193 96" stroke="#e0ac69" stroke-width="5" stroke-linecap="round"/>
+        <!-- 2. Petani perempuan topi berbrim lebar, rambut merah muda, sweater hijau -->
+        <g class="farmer" style="--d:-1.5s;--sway:3.3s;--wave:2.6s;--tilt:4s">
+          <path d="M265 48 Q352 62 350 192 Q348 306 300 350 Q266 380 220 352 Q176 322 180 198 Q183 72 265 48 Z" fill="#f2b63d"/>
+          <path d="M212 380 L220 256 Q265 236 310 256 L318 380 Z" fill="#3e9b4f"/>
+          <path d="M238 300 q10 8 20 0 M272 326 q10 8 20 0 M242 348 q10 8 20 0" fill="none" stroke="#2c7a3c" stroke-width="3.5" stroke-linecap="round" opacity=".65"/>
+          <rect x="246" y="238" width="38" height="18" rx="8" fill="#358a45"/>
+          <path d="M252 247 h26 M252 252 h26" stroke="#2c7a3c" stroke-width="3" stroke-linecap="round"/>
+          <g class="f-head" style="--d:-.5s">
+            <path d="M218 138 Q210 196 228 224 Q240 210 238 178 Q237 150 244 132 Z" fill="#f3c6c0"/>
+            <path d="M312 138 Q320 196 302 224 Q290 210 292 178 Q293 150 286 132 Z" fill="#f3c6c0"/>
+            <ellipse cx="265" cy="140" rx="37" ry="43" fill="#b07a52"/>
+            <path d="M222 132 Q226 100 265 96 Q304 100 308 132 Q286 112 265 114 Q244 112 222 132 Z" fill="#f3c6c0"/>
+            <ellipse cx="265" cy="108" rx="62" ry="11" fill="#234434"/>
+            <path d="M238 106 Q265 60 292 106 Q265 96 238 106 Z" fill="#234434"/>
+            <path d="M246 100 Q265 88 284 100" fill="none" stroke="#3d6b52" stroke-width="4" stroke-linecap="round"/>
+            <path d="M241 148 q7 7 14 0 M275 148 q7 7 14 0" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M260 158 q4 6 0 10" fill="none" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/>
+            <path d="M254 176 Q265 186 276 176" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="238" cy="166" rx="9" ry="5.5" fill="#e07a4f" opacity=".85"/>
+            <ellipse cx="292" cy="166" rx="9" ry="5.5" fill="#e07a4f" opacity=".85"/>
           </g>
-          <path d="M306 222 L300 268" fill="none" stroke="#e0ac69" stroke-width="15" stroke-linecap="round"/>
-          <path d="M228 282 L302 282 L292 332 L238 332 Z" fill="#a9713f"/>
-          <rect x="224" y="272" width="82" height="13" rx="6" fill="#8a5a33"/>
-          <circle cx="248" cy="268" r="12" fill="#7a9a3d"/><circle cx="272" cy="262" r="14" fill="#5d7d2e"/><circle cx="292" cy="269" r="11" fill="#8fae4a"/>
+          <path d="M220 264 L232 300 L258 318" fill="none" stroke="#3e9b4f" stroke-width="23" stroke-linecap="round"/>
+          <path d="M258 318 L286 314" stroke="#b07a52" stroke-width="15" stroke-linecap="round"/>
+          <g class="f-prop" style="--d:-1.5s">
+            <path d="M258 318 L322 318 L312 362 L268 362 Z" fill="#a9713f"/>
+            <rect x="254" y="308" width="72" height="13" rx="6" fill="#8a5a33"/>
+            <circle cx="278" cy="304" r="12" fill="#7a9a3d"/><circle cx="300" cy="300" r="13" fill="#5d7d2e"/>
+          </g>
+          <g class="f-wave f-wave--r" style="--d:-.2s">
+            <path d="M308 264 L340 212" stroke="#3e9b4f" stroke-width="25" stroke-linecap="round"/>
+            <path d="M340 212 L358 166" stroke="#b07a52" stroke-width="17" stroke-linecap="round"/>
+            <g class="f-hand" style="--d:-.2s">
+              <circle cx="361" cy="156" r="13" fill="#b07a52"/>
+              <path d="M352 147 L346 130 M361 144 L360 127 M370 148 L375 133" stroke="#b07a52" stroke-width="5.5" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
 
-        <!-- Petani 3: topi merah, kumis, membawa karung -->
-        <g class="farmer" style="animation-delay:-.6s">
-          <path d="M362 360 L370 205 Q410 184 450 205 L458 360 Z" fill="#efe3c8"/>
-          <path d="M370 205 L396 360 L362 360 Z" fill="#7a8b3d"/>
-          <path d="M450 205 L424 360 L458 360 Z" fill="#7a8b3d"/>
-          <ellipse cx="410" cy="114" rx="36" ry="41" fill="#8d5a33"/>
-          <path d="M372 100 Q410 58 448 100 L448 108 Q410 92 372 108 Z" fill="#b03a2e"/>
-          <rect x="442" y="100" width="34" height="9" rx="4.5" fill="#b03a2e"/>
-          <g class="f-eyes" style="animation-delay:-2.8s"><ellipse cx="396" cy="118" rx="4" ry="6" fill="#2b2118"/><ellipse cx="424" cy="118" rx="4" ry="6" fill="#2b2118"/></g>
-          <path d="M397 139 Q410 133 423 139 Q410 145 397 139 Z" fill="#cfc8bd"/>
-          <path d="M398 150 Q410 159 422 150" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
-          <g class="f-wave f-wave--r" style="animation-delay:-1.4s">
-            <path d="M452 218 L488 158 L506 122" fill="none" stroke="#8d5a33" stroke-width="16" stroke-linecap="round"/>
-            <path d="M452 218 L472 186" fill="none" stroke="#7a8b3d" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="508" cy="114" r="12" fill="#8d5a33"/>
-            <path d="M500 106 L495 92 M509 103 L508 88 M518 107 L522 94" stroke="#8d5a33" stroke-width="5" stroke-linecap="round"/>
+        <!-- 3. Petani perempuan berhijab, sweater teal, keranjang di pinggang -->
+        <g class="farmer" style="--d:-.9s;--sway:4s;--wave:3.2s;--tilt:4.8s">
+          <path d="M425 56 Q504 70 502 196 Q500 304 456 348 Q424 378 380 350 Q336 320 340 200 Q343 80 425 56 Z" fill="#9db38a"/>
+          <path d="M374 380 L382 258 Q425 238 468 258 L476 380 Z" fill="#5aa9a0"/>
+          <path d="M398 300 q10 8 20 0 M424 330 q10 8 20 0 M400 352 q10 8 20 0" fill="none" stroke="#47857d" stroke-width="3.5" stroke-linecap="round" opacity=".65"/>
+          <g class="f-head" style="--d:-2s">
+            <path d="M425 78 Q478 92 476 158 Q475 216 490 244 L360 244 Q375 216 374 158 Q372 92 425 78 Z" fill="#efe3c8"/>
+            <path d="M398 104 Q425 88 452 104 M392 150 Q388 196 396 230 M458 150 Q462 196 454 230" fill="none" stroke="#d9c9a3" stroke-width="4" stroke-linecap="round"/>
+            <ellipse cx="425" cy="150" rx="33" ry="39" fill="#e8b07d"/>
+            <path d="M401 146 q7 7 14 0 M435 146 q7 7 14 0" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M412 172 Q425 183 438 172" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="401" cy="164" rx="8" ry="5" fill="#e07a4f" opacity=".8"/>
+            <ellipse cx="449" cy="164" rx="8" ry="5" fill="#e07a4f" opacity=".8"/>
           </g>
-          <path d="M372 220 L366 262" fill="none" stroke="#8d5a33" stroke-width="15" stroke-linecap="round"/>
-          <path d="M332 290 Q332 262 362 262 Q392 262 392 290 L390 338 Q390 352 376 352 L348 352 Q334 352 334 338 Z" fill="#d9c9a3"/>
-          <path d="M348 262 Q362 250 376 262 L372 272 L352 272 Z" fill="#b7a37c"/>
-          <path d="M362 300 Q362 320 350 326 M362 300 Q374 308 362 326" fill="none" stroke="#7a8b3d" stroke-width="4" stroke-linecap="round"/>
+          <path d="M380 266 L388 306" stroke="#5aa9a0" stroke-width="22" stroke-linecap="round"/>
+          <path d="M470 266 L462 306" stroke="#5aa9a0" stroke-width="22" stroke-linecap="round"/>
+          <g class="f-prop" style="--d:-.9s">
+            <path d="M392 306 L458 306 L449 352 L401 352 Z" fill="#8a5a33"/>
+            <rect x="388" y="296" width="74" height="13" rx="6" fill="#6f4525"/>
+            <circle cx="410" cy="292" r="12" fill="#c65d3a"/><circle cx="432" cy="288" r="13" fill="#e09a3c"/><circle cx="450" cy="293" r="11" fill="#7a9a3d"/>
+          </g>
+          <g class="f-wave f-wave--r" style="--d:-1.6s">
+            <path d="M468 262 L496 220" stroke="#5aa9a0" stroke-width="24" stroke-linecap="round"/>
+            <path d="M496 220 L508 184" stroke="#e8b07d" stroke-width="16" stroke-linecap="round"/>
+            <g class="f-hand" style="--d:-1.6s">
+              <circle cx="510" cy="175" r="12" fill="#e8b07d"/>
+              <path d="M502 167 L497 151 M510 164 L510 148 M518 168 L522 154" stroke="#e8b07d" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
 
-        <!-- Petani 4: topi terbalik, kaos teal, membawa pot bibit -->
-        <g class="farmer" style="animation-delay:-1.7s">
-          <path d="M518 360 L526 208 Q565 186 604 208 L612 360 Z" fill="#2a9d8f"/>
-          <path d="M526 208 L540 246 M604 208 L590 246" stroke="#1f7a6e" stroke-width="7" stroke-linecap="round"/>
-          <ellipse cx="565" cy="116" rx="34" ry="39" fill="#c68642"/>
-          <path d="M531 104 Q565 66 599 104 L599 112 Q565 96 531 112 Z" fill="#25324a"/>
-          <rect x="592" y="100" width="30" height="8" rx="4" fill="#25324a"/>
-          <g class="f-eyes" style="animation-delay:-.7s"><ellipse cx="552" cy="120" rx="4" ry="6" fill="#2b2118"/><ellipse cx="578" cy="120" rx="4" ry="6" fill="#2b2118"/></g>
-          <path d="M554 142 Q565 152 576 142" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
-          <ellipse cx="541" cy="136" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <ellipse cx="589" cy="136" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <g class="f-wave f-wave--r" style="animation-delay:-.5s">
-            <path d="M606 216 L642 158 L659 122" fill="none" stroke="#c68642" stroke-width="16" stroke-linecap="round"/>
-            <path d="M606 216 L626 184" fill="none" stroke="#2a9d8f" stroke-width="20" stroke-linecap="round"/>
-            <circle cx="661" cy="114" r="12" fill="#c68642"/>
-            <path d="M653 106 L648 92 M662 103 L661 88 M671 107 L675 94" stroke="#c68642" stroke-width="5" stroke-linecap="round"/>
+        <!-- 4. Petani senior bertopi merah, sweater krem, karung di pinggang -->
+        <g class="farmer" style="--d:-2s;--sway:3.5s;--wave:2.7s;--tilt:4.2s">
+          <path d="M585 54 Q664 68 662 194 Q660 302 616 346 Q584 376 540 348 Q496 318 500 198 Q503 80 585 54 Z" fill="#d97b54"/>
+          <path d="M534 380 L542 256 Q585 236 628 256 L636 380 Z" fill="#efe3c8"/>
+          <path d="M562 302 q10 8 20 0 M556 334 q10 8 20 0" fill="none" stroke="#cfc09c" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+          <path d="M542 258 L560 300 L576 360" fill="none" stroke="#7a8b3d" stroke-width="15" stroke-linecap="round" opacity=".9"/>
+          <g class="f-head" style="--d:-.9s">
+            <ellipse cx="585" cy="142" rx="37" ry="43" fill="#8d5a33"/>
+            <path d="M546 124 Q585 76 624 124 L624 132 Q585 114 546 132 Z" fill="#b03a2e"/>
+            <rect x="618" y="122" width="36" height="9" rx="4.5" fill="#b03a2e"/>
+            <path d="M556 148 q7 7 14 0 M600 148 q7 7 14 0" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M568 171 Q585 165 602 171 Q585 176 568 171 Z" fill="#b8b2a4"/>
+            <path d="M570 182 Q585 191 600 182" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M554 162 q-4 6 -2 12 M616 162 q4 6 2 12" fill="none" stroke="#6f4525" stroke-width="3" stroke-linecap="round" opacity=".7"/>
           </g>
-          <path d="M528 222 L522 264" fill="none" stroke="#c68642" stroke-width="15" stroke-linecap="round"/>
-          <path d="M488 282 L552 282 L542 330 L498 330 Z" fill="#c65d3a"/>
-          <rect x="484" y="272" width="72" height="12" rx="6" fill="#a84c2f"/>
-          <path d="M520 272 Q520 250 506 242 M520 272 Q522 248 520 236 M520 272 Q534 254 546 248" fill="none" stroke="#5d7d2e" stroke-width="5" stroke-linecap="round"/>
-          <ellipse cx="503" cy="240" rx="13" ry="7" fill="#7a9a3d" transform="rotate(-35 503 240)"/>
-          <ellipse cx="520" cy="232" rx="13" ry="7" fill="#8fae4a" transform="rotate(-80 520 232)"/>
-          <ellipse cx="548" cy="246" rx="13" ry="7" fill="#7a9a3d" transform="rotate(30 548 246)"/>
+          <path d="M628 262 L640 298" stroke="#efe3c8" stroke-width="22" stroke-linecap="round"/>
+          <g class="f-prop" style="--d:-2s">
+            <path d="M614 306 Q614 282 640 282 Q666 282 666 306 L664 348 Q664 360 652 360 L628 360 Q616 360 616 348 Z" fill="#d9c9a3"/>
+            <path d="M628 282 Q640 271 652 282 L649 291 L631 291 Z" fill="#b7a37c"/>
+            <path d="M640 314 Q640 332 629 338 M640 314 Q652 322 640 338" fill="none" stroke="#7a8b3d" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g class="f-wave f-wave--l" style="--d:-1.1s">
+            <path d="M542 262 L514 218" stroke="#efe3c8" stroke-width="24" stroke-linecap="round"/>
+            <path d="M514 218 L500 182" stroke="#8d5a33" stroke-width="16" stroke-linecap="round"/>
+            <g class="f-hand" style="--d:-1.1s">
+              <circle cx="498" cy="173" r="12" fill="#8d5a33"/>
+              <path d="M490 165 L485 149 M498 162 L498 146 M506 166 L510 152" stroke="#8d5a33" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
 
-        <!-- Petani 5: caping miring, blus olive, membawa sabit -->
-        <g class="farmer" style="animation-delay:-.9s">
-          <path d="M678 360 L686 208 Q725 186 764 208 L772 360 Z" fill="#7a8b3d"/>
-          <circle cx="710" cy="270" r="5" fill="#f2e3c6" opacity=".85"/><circle cx="745" cy="310" r="5" fill="#f2e3c6" opacity=".85"/><circle cx="720" cy="335" r="5" fill="#f2e3c6" opacity=".85"/>
-          <ellipse cx="725" cy="120" rx="33" ry="38" fill="#e8b07d"/>
-          <circle cx="762" cy="104" r="13" fill="#33241a"/>
-          <path d="M682 104 Q720 34 768 90 Q725 78 682 104 Z" fill="#dcb36a"/>
-          <path d="M708 74 Q726 58 744 74" fill="none" stroke="#b98d45" stroke-width="4" stroke-linecap="round"/>
-          <g class="f-eyes" style="animation-delay:-3.9s"><ellipse cx="713" cy="122" rx="4" ry="6" fill="#2b2118"/><ellipse cx="738" cy="122" rx="4" ry="6" fill="#2b2118"/></g>
-          <path d="M715 142 Q725 151 735 142" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
-          <ellipse cx="702" cy="136" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <ellipse cx="749" cy="136" rx="7" ry="4.5" fill="#e08a5c" opacity=".65"/>
-          <g class="f-wave f-wave--r" style="animation-delay:-1.1s">
-            <path d="M766 216 L794 164 L805 134" fill="none" stroke="#e8b07d" stroke-width="15" stroke-linecap="round"/>
-            <path d="M766 216 L782 188" fill="none" stroke="#7a8b3d" stroke-width="19" stroke-linecap="round"/>
-            <circle cx="807" cy="127" r="11" fill="#e8b07d"/>
-            <path d="M800 120 L796 108 M808 117 L808 104" stroke="#e8b07d" stroke-width="5" stroke-linecap="round"/>
+        <!-- 5. Pemuda topi terbalik, sweater mustard, pot bibit di pinggang -->
+        <g class="farmer" style="--d:-1.2s;--sway:3.7s;--wave:3.1s;--tilt:4.5s">
+          <path d="M730 60 Q802 76 800 200 Q798 306 758 348 Q728 376 688 350 Q646 322 650 202 Q652 88 730 60 Z" fill="#7fb3a3"/>
+          <path d="M682 380 L690 258 Q730 238 770 258 L778 380 Z" fill="#e9a13b"/>
+          <path d="M708 306 q10 8 20 0 M704 338 q10 8 20 0" fill="none" stroke="#c4842a" stroke-width="3.5" stroke-linecap="round" opacity=".7"/>
+          <g class="f-head" style="--d:-1.8s">
+            <ellipse cx="730" cy="144" rx="35" ry="41" fill="#c68642"/>
+            <path d="M696 128 Q730 82 764 128 L764 136 Q730 118 696 136 Z" fill="#25324a"/>
+            <rect x="682" y="122" width="32" height="9" rx="4.5" fill="#25324a"/>
+            <path d="M714 132 Q730 118 746 132 L746 140 Q730 130 714 140 Z" fill="#33241a"/>
+            <path d="M716 150 q7 7 14 0 M746 150 q7 7 14 0" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M718 174 Q730 184 742 174" fill="none" stroke="#2b2118" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="706" cy="166" rx="8" ry="5" fill="#e08a5c" opacity=".7"/>
+            <ellipse cx="754" cy="166" rx="8" ry="5" fill="#e08a5c" opacity=".7"/>
           </g>
-          <path d="M688 222 L684 264" fill="none" stroke="#e8b07d" stroke-width="14" stroke-linecap="round"/>
-          <path d="M684 264 Q664 300 676 326" fill="none" stroke="#5c4d3c" stroke-width="7" stroke-linecap="round"/>
-          <path d="M676 326 Q702 330 706 306 Q688 318 676 326 Z" fill="#c8cfd4"/>
+          <path d="M690 264 L682 302" stroke="#e9a13b" stroke-width="22" stroke-linecap="round"/>
+          <g class="f-prop" style="--d:-1.2s">
+            <path d="M648 316 L708 316 L699 358 L657 358 Z" fill="#c65d3a"/>
+            <rect x="644" y="306" width="68" height="12" rx="6" fill="#a84c2f"/>
+            <path d="M678 306 Q678 286 666 276 M678 306 Q680 282 678 268 M678 306 Q690 290 702 284" fill="none" stroke="#5d7d2e" stroke-width="5" stroke-linecap="round"/>
+            <ellipse cx="663" cy="273" rx="12" ry="6.5" fill="#7a9a3d" transform="rotate(-35 663 273)"/>
+            <ellipse cx="678" cy="264" rx="12" ry="6.5" fill="#8fae4a" transform="rotate(-80 678 264)"/>
+            <ellipse cx="704" cy="281" rx="12" ry="6.5" fill="#7a9a3d" transform="rotate(30 704 281)"/>
+          </g>
+          <g class="f-wave f-wave--r" style="--d:-.5s">
+            <path d="M772 264 L798 222" stroke="#e9a13b" stroke-width="24" stroke-linecap="round"/>
+            <path d="M798 222 L806 190" stroke="#c68642" stroke-width="16" stroke-linecap="round"/>
+            <g class="f-hand" style="--d:-.5s">
+              <circle cx="808" cy="181" r="11" fill="#c68642"/>
+              <path d="M801 173 L797 160 M808 170 L808 156" stroke="#c68642" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </g>
         </g>
 
-        <!-- Kilau sapaan di dekat tangan yang melambai -->
-        <path class="f-spark" style="animation-delay:-.4s" d="M214 82 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="#f7e8b0"/>
-        <path class="f-spark" style="animation-delay:-1.2s" d="M352 96 l3.5 9.5 9.5 3.5 -9.5 3.5 -3.5 9.5 -3.5 -9.5 -9.5 -3.5 9.5 -3.5 Z" fill="#f2c94c"/>
-        <path class="f-spark" style="animation-delay:-1.8s" d="M688 84 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="#f7e8b0"/>
-        <path class="f-spark" style="animation-delay:-.8s" d="M540 66 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#f2c94c"/>
+        <path class="f-spark" style="animation-delay:-.4s" d="M196 108 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4 Z" fill="#f7e8b0"/>
+        <path class="f-spark" style="animation-delay:-1.3s" d="M376 128 l3.5 9.5 9.5 3.5 -9.5 3.5 -3.5 9.5 -3.5 -9.5 -9.5 -3.5 9.5 -3.5 Z" fill="#ffe9a8"/>
+        <path class="f-spark" style="animation-delay:-2s" d="M532 118 l3.5 9.5 9.5 3.5 -9.5 3.5 -3.5 9.5 -3.5 -9.5 -9.5 -3.5 9.5 -3.5 Z" fill="#f7e8b0"/>
+        <path class="f-spark" style="animation-delay:-.9s" d="M668 104 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z" fill="#ffe9a8"/>
       </svg>
     </div>
 
