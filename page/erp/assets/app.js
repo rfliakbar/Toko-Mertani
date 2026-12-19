@@ -1739,8 +1739,6 @@
     try {
       const res = await EMP.me();
       state.user = res.user;
-      const userRole = $('user-role');
-      if (userRole) userRole.textContent = res.user.role_label || res.user.role || 'Pemilik';
       const initial = (res.user.name || '?').trim().charAt(0).toUpperCase();
       const sidebarAvatar = $('sidebar-avatar');
       if (sidebarAvatar) sidebarAvatar.textContent = initial;
@@ -1937,7 +1935,7 @@
 
   /* ---------------- Event ---------------- */
   /* ---------------- Filter periode ---------------- */
-  const HEADER_CONTEXT_IDS = ['filter-toggle', 'filter-bar', 'period-status', 'user-role', 'export-csv-btn'];
+  const HEADER_CONTEXT_IDS = ['filter-toggle', 'filter-bar', 'period-status', 'export-csv-btn'];
   const headerContextNodes = [];
   let headerContextReady = false;
 

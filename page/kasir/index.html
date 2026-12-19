@@ -158,7 +158,7 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261219-4">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-1">
     <style>
         /* Aksi utama indigo Venus khusus halaman kasir (kontras AA dengan teks putih). */
         .bg-agri-600,
@@ -283,8 +283,6 @@
                         <input type="text" id="catalog-search-input" oninput="onCatalogSearch(this.value)" placeholder="Cari produk atau SKU…" aria-label="Cari produk atau SKU" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-16 text-sm focus:border-agri-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-agri-500/30 transition">
                         <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden sm:block font-mono text-[10px] font-semibold text-slate-500">SKU</span>
                     </div>
-
-                    <span id="kasir-role-badge" class="badge bg-agri-50 text-agri-700 border border-agri-200 flex-shrink-0">Kasir</span>
 
                     <button onclick="openHistoryModal()" class="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -2243,8 +2241,6 @@
                 document.getElementById('sidebar-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'K';
                 var emailEl = document.getElementById('sidebar-user-email');
                 if (emailEl) emailEl.textContent = user.email || '';
-                var roleBadge = document.getElementById('kasir-role-badge');
-                if (roleBadge) roleBadge.textContent = role;
                 try {
                     if (localStorage.getItem('kasir_sidebar_collapsed') === '1' && window.innerWidth >= 1024) {
                         document.getElementById('kasir-shell')?.classList.add('tm-sidebar-collapsed');
