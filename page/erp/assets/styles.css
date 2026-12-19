@@ -714,3 +714,110 @@ table.data tbody tr:hover { background: #effaf3; }
 @media (prefers-reduced-motion: reduce) {
   #view-pengaturan * { transition: none !important; }
 }
+
+/* Warna ERP: sidebar #022e4d, tombol #9bba4f (hover #aac76a, pressed #839f3e).
+   Hanya dimuat halaman ERP; prefix body.tm-shell agar menang dari app-shell.css. */
+body.tm-shell .tm-sidebar {
+  background: #022e4d !important;
+  color: #dbe7f1 !important;
+  border-right: 1px solid rgb(255 255 255 / 0.14) !important;
+  box-shadow: 8px 0 32px rgb(2 46 77 / 0.20) !important;
+}
+body.tm-shell .tm-sidebar .text-white { color: #ffffff !important; }
+body.tm-shell .tm-sidebar [class*="text-agri-200"],
+body.tm-shell .tm-sidebar [class*="text-agri-300"],
+body.tm-shell .tm-sidebar [class*="text-agri-400"] { color: #a8bfd1 !important; }
+body.tm-shell .tm-sidebar [class*="border-agri-800"],
+body.tm-shell .tm-sidebar [class*="border-white"] { border-color: rgb(255 255 255 / 0.14) !important; }
+body.tm-shell .tm-sidebar .tm-profile-card {
+  background: rgb(255 255 255 / 0.08) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+body.tm-shell .tm-sidebar #sidebar-avatar { background: #9bba4f !important; color: #022e4d !important; }
+body.tm-shell .tm-sidebar [class*="bg-agri-900"] {
+  background: rgb(255 255 255 / 0.06) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+body.tm-shell .tm-sidebar .text-emerald-300 { color: #7ee2a0 !important; }
+body.tm-shell .tm-sidebar [class*="hover:bg-agri-800"]:hover,
+body.tm-shell .tm-sidebar [class*="hover:bg-white/10"]:hover { background: #0a4570 !important; }
+body.tm-shell .tm-sidebar nav a,
+body.tm-shell .tm-sidebar nav button { color: #c7d8e6 !important; }
+body.tm-shell .tm-sidebar nav a:hover,
+body.tm-shell .tm-sidebar nav button:hover { background: #0a4570; color: #ffffff !important; }
+body.tm-shell .tm-sidebar nav a.active,
+body.tm-shell .tm-sidebar nav button.active,
+body.tm-shell .tm-sidebar nav a.is-active,
+body.tm-shell .tm-sidebar nav button.is-active {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+  box-shadow: 0 10px 24px rgb(155 186 79 / 0.35) !important;
+}
+body.tm-shell .tm-sidebar nav a.active:hover,
+body.tm-shell .tm-sidebar nav button.active:hover,
+body.tm-shell .tm-sidebar nav a.is-active:hover,
+body.tm-shell .tm-sidebar nav button.is-active:hover { background: #aac76a !important; }
+body.tm-shell .tm-sidebar nav a.active:active,
+body.tm-shell .tm-sidebar nav button.active:active,
+body.tm-shell .tm-sidebar nav a.is-active:active,
+body.tm-shell .tm-sidebar nav button.is-active:active { background: #839f3e !important; }
+body.tm-shell .tm-sidebar .sidebar-scroll { scrollbar-color: #55748c transparent; }
+
+body.tm-shell .tm-content button[class*="bg-agri-400"],
+body.tm-shell .tm-content button[class*="bg-agri-500"],
+body.tm-shell .tm-content button[class*="bg-agri-600"],
+body.tm-shell .tm-content button[class*="bg-agri-700"],
+body.tm-shell .tm-topbar button[class*="bg-agri-400"],
+body.tm-shell .tm-topbar button[class*="bg-agri-500"],
+body.tm-shell .tm-topbar button[class*="bg-agri-600"],
+body.tm-shell .tm-topbar button[class*="bg-agri-700"],
+body.tm-shell button[class*="bg-[#9fe870]"],
+body.tm-shell button[class*="bg-[#163300]"],
+body.tm-shell .tm-content .settings-btn-primary,
+body.tm-shell .chip.active {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+body.tm-shell .tm-content button[class*="bg-agri-400"]:hover:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-500"]:hover:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-600"]:hover:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-700"]:hover:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-400"]:hover:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-500"]:hover:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-600"]:hover:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-700"]:hover:not(:disabled),
+body.tm-shell button[class*="bg-[#9fe870]"]:hover:not(:disabled),
+body.tm-shell button[class*="bg-[#163300]"]:hover:not(:disabled),
+body.tm-shell .tm-content .settings-btn-primary:hover:not(:disabled),
+body.tm-shell .chip.active:hover:not(:disabled) {
+  background: #aac76a !important;
+  border-color: #aac76a !important;
+  color: #022e4d !important;
+}
+body.tm-shell .tm-content button[class*="bg-agri-400"]:active:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-500"]:active:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-600"]:active:not(:disabled),
+body.tm-shell .tm-content button[class*="bg-agri-700"]:active:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-400"]:active:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-500"]:active:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-600"]:active:not(:disabled),
+body.tm-shell .tm-topbar button[class*="bg-agri-700"]:active:not(:disabled),
+body.tm-shell button[class*="bg-[#9fe870]"]:active:not(:disabled),
+body.tm-shell button[class*="bg-[#163300]"]:active:not(:disabled),
+body.tm-shell .tm-content .settings-btn-primary:active:not(:disabled),
+body.tm-shell .chip.active:active:not(:disabled) {
+  background: #839f3e !important;
+  border-color: #839f3e !important;
+  color: #022e4d !important;
+}
+
+@media (max-width: 1023px) {
+  body.tm-shell > header[class*="lg:hidden"] {
+    background: #022e4d !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14) !important;
+  }
+  body.tm-shell > header[class*="lg:hidden"] [class*="text-agri-300"] { color: #a8bfd1 !important; }
+}
