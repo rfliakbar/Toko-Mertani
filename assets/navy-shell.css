@@ -1,0 +1,250 @@
+/*
+ * Konsep warna shell navy untuk Kasir & Gudang (lanjutan pola ERP):
+ * sidebar #022e4d, tombol #9bba4f (hover #aac76a, pressed #839f3e),
+ * teks tombol #022e4d. Dimuat setelah app-shell.css; ERP tidak memuat file ini.
+ */
+
+.tm-shell .tm-sidebar {
+  background: #022e4d !important;
+  color: #dbe7f1 !important;
+  border-right: 1px solid rgb(255 255 255 / 0.14) !important;
+  box-shadow: 8px 0 32px rgb(2 46 77 / 0.20) !important;
+}
+.tm-shell .tm-sidebar .text-white { color: #ffffff !important; }
+.tm-shell .tm-sidebar [class*="text-agri-200"],
+.tm-shell .tm-sidebar [class*="text-agri-300"],
+.tm-shell .tm-sidebar [class*="text-agri-400"] { color: #a8bfd1 !important; }
+.tm-shell .tm-sidebar [class*="text-agri-100"] { color: #dbe7f1 !important; }
+.tm-shell .tm-sidebar [class*="border-agri-800"],
+.tm-shell .tm-sidebar [class*="border-white"] { border-color: rgb(255 255 255 / 0.14) !important; }
+.tm-shell .tm-sidebar .tm-profile-card {
+  background: rgb(255 255 255 / 0.08) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+.tm-shell .tm-sidebar #sidebar-avatar,
+.tm-shell .tm-sidebar #tm-user-avatar { background: #9bba4f !important; color: #022e4d !important; }
+.tm-shell .tm-sidebar [class*="bg-agri-900"],
+.tm-shell .tm-sidebar [class*="bg-agri-950"] {
+  background: rgb(255 255 255 / 0.06) !important;
+  border-color: rgb(255 255 255 / 0.14) !important;
+}
+.tm-shell .tm-sidebar .text-emerald-300 { color: #7ee2a0 !important; }
+.tm-shell .tm-sidebar .text-amber-300 { color: #f0d48a !important; }
+.tm-shell .tm-sidebar [class*="hover:bg-agri-800"]:hover,
+.tm-shell .tm-sidebar [class*="hover:bg-white/10"]:hover { background: #0a4570 !important; }
+.tm-shell .tm-sidebar :focus-visible { outline-color: #9bba4f; }
+.tm-shell .tm-sidebar .sidebar-scroll,
+.tm-shell .tm-sidebar .tm-sidebar-nav { scrollbar-color: #55748c transparent; }
+
+/* Menu sidebar umum (Kasir .sidebar-link, Gudang .nav-btn) */
+.tm-shell .tm-sidebar nav a,
+.tm-shell .tm-sidebar nav button { color: #c7d8e6 !important; }
+.tm-shell .tm-sidebar nav a:hover,
+.tm-shell .tm-sidebar nav button:hover { background: #0a4570; color: #ffffff !important; }
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn,
+.tm-shell .tm-sidebar .sidebar-link {
+  background-color: transparent !important;
+  color: #c7d8e6 !important;
+  -webkit-text-fill-color: #c7d8e6 !important;
+}
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn > span:first-child,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn > span:first-child *,
+.tm-shell .tm-sidebar .sidebar-link > * {
+  color: #c7d8e6 !important;
+  -webkit-text-fill-color: #c7d8e6 !important;
+}
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"] > span:first-child,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"] > span:first-child *,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child *,
+.tm-shell .tm-sidebar .sidebar-link.is-active,
+.tm-shell .tm-sidebar .sidebar-link.is-active > * {
+  color: #022e4d !important;
+  -webkit-text-fill-color: #022e4d !important;
+}
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]):hover > span:first-child,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]):hover > span:first-child *,
+.tm-shell .tm-sidebar .sidebar-link:not(.is-active):hover,
+.tm-shell .tm-sidebar .sidebar-link:not(.is-active):hover > * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn:hover,
+.tm-shell .tm-sidebar .sidebar-link:hover {
+  background: #0a4570 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.tm-shell .tm-sidebar nav a.active,
+.tm-shell .tm-sidebar nav button.active,
+.tm-shell .tm-sidebar nav a.is-active,
+.tm-shell .tm-sidebar nav button.is-active,
+.tm-shell .tm-sidebar nav a[aria-current="page"],
+.tm-shell .tm-sidebar nav button[aria-current="page"],
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"],
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600,
+.tm-shell .tm-sidebar .sidebar-link.is-active {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+  -webkit-text-fill-color: #022e4d !important;
+  box-shadow: 0 10px 24px rgb(155 186 79 / 0.35) !important;
+}
+.tm-shell .tm-sidebar nav a.active:hover,
+.tm-shell .tm-sidebar nav button.active:hover,
+.tm-shell .tm-sidebar nav a.is-active:hover,
+.tm-shell .tm-sidebar nav button.is-active:hover,
+.tm-shell .tm-sidebar nav a[aria-current="page"]:hover,
+.tm-shell .tm-sidebar nav button[aria-current="page"]:hover,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"]:hover,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600:hover,
+.tm-shell .tm-sidebar .sidebar-link.is-active:hover { background: #aac76a !important; }
+.tm-shell .tm-sidebar nav a.active:active,
+.tm-shell .tm-sidebar nav button.active:active,
+.tm-shell .tm-sidebar nav a.is-active:active,
+.tm-shell .tm-sidebar nav button.is-active:active,
+.tm-shell .tm-sidebar nav a[aria-current="page"]:active,
+.tm-shell .tm-sidebar nav button[aria-current="page"]:active,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"]:active,
+.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600:active,
+.tm-shell .tm-sidebar .sidebar-link.is-active:active { background: #839f3e !important; }
+.tm-shell .tm-sidebar nav .active [class*="bg-agri-800"],
+.tm-shell .tm-sidebar nav .is-active [class*="bg-agri-800"],
+.tm-shell .tm-sidebar nav [aria-current="page"] [class*="bg-agri-800"] {
+  background: #022e4d !important;
+  color: #ffffff !important;
+}
+.tm-shell .tm-sidebar #owner-erp-return {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+.tm-shell .tm-sidebar #owner-erp-return:hover { background: #aac76a !important; }
+.tm-shell .tm-sidebar #owner-erp-return:active { background: #839f3e !important; }
+
+/* Tombol utama konten & topbar */
+.tm-shell button[class*="bg-agri-400"],
+.tm-shell button[class*="bg-agri-500"],
+.tm-shell button[class*="bg-agri-600"],
+.tm-shell button[class*="bg-agri-700"],
+.tm-shell button[class*="bg-[#9fe870]"],
+.tm-shell button[class*="bg-[#163300]"] {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+.tm-shell button[class*="bg-agri-400"]:hover:not(:disabled),
+.tm-shell button[class*="bg-agri-500"]:hover:not(:disabled),
+.tm-shell button[class*="bg-agri-600"]:hover:not(:disabled),
+.tm-shell button[class*="bg-agri-700"]:hover:not(:disabled),
+.tm-shell button[class*="bg-[#9fe870]"]:hover:not(:disabled),
+.tm-shell button[class*="bg-[#163300]"]:hover:not(:disabled) {
+  background: #aac76a !important;
+  border-color: #aac76a !important;
+  color: #022e4d !important;
+}
+.tm-shell button[class*="bg-agri-400"]:active:not(:disabled),
+.tm-shell button[class*="bg-agri-500"]:active:not(:disabled),
+.tm-shell button[class*="bg-agri-600"]:active:not(:disabled),
+.tm-shell button[class*="bg-agri-700"]:active:not(:disabled),
+.tm-shell button[class*="bg-[#9fe870]"]:active:not(:disabled),
+.tm-shell button[class*="bg-[#163300]"]:active:not(:disabled) {
+  background: #839f3e !important;
+  border-color: #839f3e !important;
+  color: #022e4d !important;
+}
+
+/* Tombol bayar Kasir: matikan gradien Venus di app-shell.css */
+.tm-shell #btn-checkout:not(:disabled),
+.tm-shell #btn-confirm-cash {
+  background: #9bba4f !important;
+  background-image: none !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+.tm-shell #btn-checkout:not(:disabled):hover,
+.tm-shell #btn-confirm-cash:hover:not(:disabled) {
+  background: #aac76a !important;
+  background-image: none !important;
+  border-color: #aac76a !important;
+}
+.tm-shell #btn-checkout:not(:disabled):active,
+.tm-shell #btn-confirm-cash:active:not(:disabled) {
+  background: #839f3e !important;
+  background-image: none !important;
+  border-color: #839f3e !important;
+}
+
+/* Fallback tombol utama di modal Kasir luar .tm-shell (mis. #crm-modal) */
+button[class*="bg-agri-400"],
+button[class*="bg-agri-500"],
+button[class*="bg-agri-600"],
+button[class*="bg-agri-700"],
+button[class*="bg-[#9fe870]"],
+button[class*="bg-[#163300]"] {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+button[class*="bg-agri-400"]:hover:not(:disabled),
+button[class*="bg-agri-500"]:hover:not(:disabled),
+button[class*="bg-agri-600"]:hover:not(:disabled),
+button[class*="bg-agri-700"]:hover:not(:disabled),
+button[class*="bg-[#9fe870]"]:hover:not(:disabled),
+button[class*="bg-[#163300]"]:hover:not(:disabled) {
+  background: #aac76a !important;
+  border-color: #aac76a !important;
+  color: #022e4d !important;
+}
+button[class*="bg-agri-400"]:active:not(:disabled),
+button[class*="bg-agri-500"]:active:not(:disabled),
+button[class*="bg-agri-600"]:active:not(:disabled),
+button[class*="bg-agri-700"]:active:not(:disabled),
+button[class*="bg-[#9fe870]"]:active:not(:disabled),
+button[class*="bg-[#163300]"]:active:not(:disabled) {
+  background: #839f3e !important;
+  border-color: #839f3e !important;
+  color: #022e4d !important;
+}
+
+/* Modal pembayaran Kasir berada di luar .tm-shell (anak langsung body) */
+#payment-modal button[class*="bg-agri-400"],
+#payment-modal button[class*="bg-agri-500"],
+#payment-modal button[class*="bg-agri-600"],
+#payment-modal button[class*="bg-agri-700"],
+#payment-modal button[class*="bg-[#9fe870]"],
+#payment-modal button[class*="bg-[#163300]"] {
+  background: #9bba4f !important;
+  border-color: #9bba4f !important;
+  color: #022e4d !important;
+}
+#payment-modal button[class*="bg-agri-400"]:hover:not(:disabled),
+#payment-modal button[class*="bg-agri-500"]:hover:not(:disabled),
+#payment-modal button[class*="bg-agri-600"]:hover:not(:disabled),
+#payment-modal button[class*="bg-agri-700"]:hover:not(:disabled),
+#payment-modal button[class*="bg-[#9fe870]"]:hover:not(:disabled),
+#payment-modal button[class*="bg-[#163300]"]:hover:not(:disabled) {
+  background: #aac76a !important;
+  border-color: #aac76a !important;
+  color: #022e4d !important;
+}
+#payment-modal button[class*="bg-agri-400"]:active:not(:disabled),
+#payment-modal button[class*="bg-agri-500"]:active:not(:disabled),
+#payment-modal button[class*="bg-agri-600"]:active:not(:disabled),
+#payment-modal button[class*="bg-agri-700"]:active:not(:disabled),
+#payment-modal button[class*="bg-[#9fe870]"]:active:not(:disabled),
+#payment-modal button[class*="bg-[#163300]"]:active:not(:disabled) {
+  background: #839f3e !important;
+  border-color: #839f3e !important;
+  color: #022e4d !important;
+}
+
+/* Header mobile Gudang mengikuti sidebar */
+@media (max-width: 1023px) {
+  body.tm-shell > header[class*="lg:hidden"] {
+    background: #022e4d !important;
+    color: #ffffff !important;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14) !important;
+  }
+  body.tm-shell > header[class*="lg:hidden"] [class*="text-agri-300"] { color: #a8bfd1 !important; }
+}
