@@ -442,8 +442,7 @@
   background-color: #14a85a !important;
 }
 
-.tm-shell #user-role,
-.tm-shell #gudang-role-badge {
+.tm-shell #user-role {
   background-color: #ddf4e6 !important;
   color: #009345 !important;
   border-color: #d9d4ff !important;

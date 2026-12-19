@@ -80,7 +80,7 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261219-6">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-1">
     <link rel="stylesheet" href="/assets/navy-shell.css?v=20261220-1">
     <!-- Sidebar text contrast hotfix -->
 <meta name="robots" content="noindex, nofollow">
@@ -206,7 +206,6 @@
                 <p class="text-base font-extrabold text-[#0e0f0c] leading-tight truncate">Manajemen Gudang</p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-                <span id="gudang-role-badge" class="badge bg-[#e2f6d5] text-[#163300] border border-[#16330024]">Gudang</span>
                 <button type="button" onclick="refreshWeatherStatus(true)" class="px-3.5 py-2 rounded-full bg-white border border-[#163300] text-[#163300] text-xs font-semibold hover:bg-[#e2f6d5] flex items-center gap-1.5"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i> Sinkronkan Cuaca</button>
                 <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Barang</button>
             </div>
@@ -3095,8 +3094,6 @@ posChannel.postMessage({
                 if (roleEl) roleEl.textContent = user.role_label || user.role || '';
                 var emailEl = document.getElementById('tm-user-email');
                 if (emailEl) emailEl.textContent = user.email || '';
-                var badgeEl = document.getElementById('gudang-role-badge');
-                if (badgeEl) badgeEl.textContent = user.role_label || user.role || 'Gudang';
                 var logoutBtn = document.getElementById('gudang-logoutBtn');
                 if (logoutBtn) logoutBtn.onclick = function () {
                     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
