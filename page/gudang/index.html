@@ -3122,9 +3122,8 @@ posChannel.postMessage({
                 if (emailEl) emailEl.textContent = user.email || '';
                 var logoutBtn = document.getElementById('gudang-logoutBtn');
                 if (logoutBtn) logoutBtn.onclick = function () {
-                    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
-                        .then(function () { location.replace('/login/'); })
-                        .catch(function () { location.replace('/login/'); });
+                    // Logout server-side: sesi dicabut dan cookie dihapus oleh Worker.
+                    location.replace('/logout');
                 };
             })
             .catch(function (error) {
