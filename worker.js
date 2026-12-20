@@ -4749,14 +4749,14 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/support/tickets" && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     return json({ tickets: store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
   }
 
   const staffTicketAttachmentMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/attachment$/);
   if (staffTicketAttachmentMatch && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const attachment = store.getSupportAttachment(decodeURIComponent(staffTicketAttachmentMatch[1]), "", true);
     if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
@@ -4768,7 +4768,7 @@ async function handleApi(request, env, url) {
 
   const staffTicketMatch = path.match(/^\/api\/support\/tickets\/([^/]+)$/);
   if (staffTicketMatch && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const ticket = store.getSupportTicket(decodeURIComponent(staffTicketMatch[1]), "", true);
     if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
@@ -4776,7 +4776,7 @@ async function handleApi(request, env, url) {
   }
 
   if (staffTicketMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const body = await readJson(request);
     const result = store.updateSupportTicketStatus(decodeURIComponent(staffTicketMatch[1]), user, body.status, body.reason);
@@ -4786,7 +4786,7 @@ async function handleApi(request, env, url) {
 
   const staffTicketMessageMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/messages$/);
   if (staffTicketMessageMatch && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const result = await store.addSupportMessage(decodeURIComponent(staffTicketMessageMatch[1]), user, (await readJson(request)).message);
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5394,7 +5394,7 @@ async function handleApi(request, env, url) {
   /* ---------------- Penjualan Kasir (satu database dengan katalog) ---------------- */
 
   if (path === "/api/pos/sales" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const result = await store.recordPosSale(user, await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5403,20 +5403,20 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/transactions" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     // URLSearchParams tidak bisa dikirim lewat RPC Durable Object; kirim objek biasa.
     return json(await store.listTransactions(Object.fromEntries(url.searchParams.entries())));
   }
 
   if (path === "/api/customers" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     return json({ customers: await store.listPosCustomers() });
   }
 
   if (path === "/api/customers" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const result = await store.createPosCustomer(await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5628,7 +5628,7 @@ async function handleApi(request, env, url) {
 
   const paymentMatch = path.match(/^\/api\/orders\/([^/]+)\/payment$/);
   if (paymentMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
@@ -5684,7 +5684,7 @@ async function handleApi(request, env, url) {
 
   const legacyOrderMatch = path.match(/^\/api\/orders\/([^/]+)$/);
   if (legacyOrderMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
