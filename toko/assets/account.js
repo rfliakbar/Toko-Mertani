@@ -289,9 +289,23 @@
 
   window.addEventListener('pageshow', async function (event) {
     if (!event.persisted) return;
+    $('profileName').textContent = '-';
+    $('profileEmail').textContent = '-';
+    $('profilePhone').textContent = '-';
+    $('orderList').textContent = 'Memeriksa sesi akun...';
+    $('ticketList').textContent = 'Memeriksa sesi akun...';
+    $('ticketDetail').classList.add('hide');
     try {
       var data = await api(API + '/me');
-      if (!data.user) location.replace('/toko/login/?next=' + encodeURIComponent('/toko/akun/'));
+      if (!data.user) {
+        location.replace('/toko/login/?next=' + encodeURIComponent('/toko/akun/'));
+        return;
+      }
+      renderProfile(data.user);
+      var orderData = await api(API + '/orders');
+      orders = Array.isArray(orderData.orders) ? orderData.orders : [];
+      renderOrders();
+      await loadTickets();
     } catch (_) { location.replace('/toko/login/?next=' + encodeURIComponent('/toko/akun/')); }
   });
 })();
