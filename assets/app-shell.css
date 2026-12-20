@@ -926,3 +926,11 @@ body.tm-shell #filter-bar #export-csv-btn {
 @media (min-width: 768px) {
   body.tm-shell #filter-bar #export-csv-btn .export-csv-label { display: inline; }
 }
+
+
+/* Keep a visible fine stroke on every inactive period pill. */
+body.tm-shell #preset-group.period-segmented > [data-preset] {
+  border: 1px solid #dbe5dd !important;
+  background: #ffffff;
+  border-radius: 9999px !important;
+}
