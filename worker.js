@@ -1321,7 +1321,7 @@ class D1Store {
     if (existing.length) return;
 
     const email = normalizeEmail(this.env.INITIAL_OWNER_EMAIL || "admin@tokotani.id");
-    const configuredOwner = (await this._q("SELECT id FROM users WHERE email = ? LIMIT 1", email))[0];
+    const configuredOwner = (await this._q("SELECT id FROM users WHERE lower(email) = ? LIMIT 1", email))[0];
     const now = Date.now();
     if (configuredOwner) {
       await this._r("UPDATE users SET role = 'owner', updated_at = ? WHERE id = ?", now, configuredOwner.id);
@@ -1345,7 +1345,7 @@ class D1Store {
     const now = Date.now();
     for (const [email, role] of Object.entries(STAFF_EMAIL_ROLE_MAP)) {
       await this._r(
-        "UPDATE users SET role = ?, updated_at = ? WHERE email = ? AND role <> ?",
+        "UPDATE users SET role = ?, updated_at = ? WHERE lower(email) = ? AND role <> ?",
         role,
         now,
         email,
@@ -4351,7 +4351,7 @@ function effectiveStaffUser(user) {
   // Pertahankan role asli agar akun Kasir tidak berubah menjadi Gudang
   // pada pemeriksaan sesi, redirect login, dan pemeriksaan hak akses.
   if (user.role === "cashier") return { ...user, role_label: "Kasir" };
-  if (user.role === "warehouse") return { ...user, role_label: "Karyawan" };
+  if (user.role === "warehouse") return { ...user, role_label: "Gudang" };
   if (user.role === "owner") return { ...user, role_label: "Pemilik" };
   return user;
 }
