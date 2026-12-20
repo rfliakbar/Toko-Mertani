@@ -302,7 +302,7 @@
   }
 
   function detectModule() {
-    var path = location.pathname.replace(/\\/+$/, '') || '/';
+    var path = location.pathname.replace(/\/+$/, '') || '/';
     // Worker melayani URL publik pendek (/erp, /kasir, /gudang)
     // dengan file internal /page/... tanpa mengubah URL browser.
     if (path === '/erp' || path.indexOf('/erp/') === 0 ||
