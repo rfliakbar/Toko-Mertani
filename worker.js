@@ -1153,6 +1153,27 @@ export class AuthStore extends DurableObject {
       this.ctx.storage.sql.exec(`
         CREATE INDEX IF NOT EXISTS idx_shop_orders_customer_id ON shop_orders(customer_id)
       `);
+      for (const sql of [
+        "ALTER TABLE shop_orders ADD COLUMN customer_account_name TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN customer_account_email TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN customer_account_phone TEXT NOT NULL DEFAULT ''",
+      ]) {
+        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+      }
+      this.ctx.storage.sql.exec(`
+        UPDATE shop_orders
+        SET customer_id = (SELECT c.id FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email)) LIMIT 1)
+        WHERE (customer_id IS NULL OR customer_id = '')
+          AND email IS NOT NULL AND trim(email) <> ''
+          AND (SELECT COUNT(*) FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email))) = 1
+      `);
+      this.ctx.storage.sql.exec(`
+        UPDATE shop_orders
+        SET customer_account_name = COALESCE(NULLIF(customer_account_name, ''), name),
+            customer_account_email = COALESCE(NULLIF(customer_account_email, ''), email),
+            customer_account_phone = COALESCE(NULLIF(customer_account_phone, ''), phone)
+        WHERE customer_id IS NOT NULL
+      `);
 
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS order_timeline (
@@ -2284,6 +2305,12 @@ export class AuthStore extends DurableObject {
         zipCode: row.customer_zip || "",
       },
       customerId: row.customer_id || "",
+      customerIdentity: {
+        id: row.customer_id || "",
+        name: row.customer_account_name || "",
+        email: row.customer_account_email || "",
+        phone: row.customer_account_phone || "",
+      },
       note: row.note,
       payment: row.payment,
       paymentStatus: row.payment_status || "belum_dibayar",
@@ -2510,7 +2537,7 @@ export class AuthStore extends DurableObject {
   async createReview(orderId, customer, input) {
     const row = this.getOrder(orderId);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
-    const owns = row.customer_id === customer.id || normalizeEmail(row.email) === normalizeEmail(customer.email);
+    const owns = Boolean(customer && customer.id && row.customer_id === customer.id);
     if (!owns) return { ok: false, error: "Pesanan ini bukan milik Anda." };
     if (row.status !== "selesai") return { ok: false, error: "Penilaian hanya tersedia untuk pesanan selesai." };
     const productId = cleanText(input && input.productId, 80);
@@ -2588,7 +2615,7 @@ export class AuthStore extends DurableObject {
     if (!clientId) return { ok: false, error: "ID checkout wajib ada." };
     const duplicate = this.findOrderByClientId(clientId);
     if (duplicate) {
-      if (duplicate.email && duplicate.email !== normalizeEmail(customer.email)) {
+      if (duplicate.customer_id !== customer.id) {
         return { ok: false, error: "ID checkout tidak cocok dengan akun ini." };
       }
       return { ok: true, order: this.orderFromRow(duplicate), duplicate: true };
@@ -2623,6 +2650,12 @@ export class AuthStore extends DurableObject {
     }
 
     const customerFields = addressFields(input.customer);
+    const accountIdentity = {
+      id: customer.id,
+      name: cleanText(customer.name, 100),
+      email: normalizeEmail(customer.email),
+      phone: cleanText(customer.phone, 30),
+    };
     const fingerprint = itemsFingerprint(lines);
 
     // Ongkir tidak pernah dipercaya dari frontend: ambil kutipan tarif yang
@@ -2697,6 +2730,7 @@ export class AuthStore extends DurableObject {
         email: normalizeEmail(customer.email),
       },
       customerId: customer.id,
+      customerIdentity: accountIdentity,
       subtotal,
       note: cleanText(input.note, 300),
       payment: method.id,
@@ -2714,12 +2748,13 @@ export class AuthStore extends DurableObject {
     try {
       this.ctx.storage.sql.exec(
         `INSERT INTO shop_orders
-          (id, code, email, name, phone, address, customer_id, customer_district, customer_city,
+          (id, code, email, name, phone, address, customer_id, customer_account_name,
+           customer_account_email, customer_account_phone, customer_district, customer_city,
            customer_province, customer_zip, subtotal, note, payment, payment_status, channel,
            client_id, shipping_cost, shipping_courier, courier_name, shipping_service,
            shipping_etd, shipping_quote_id, shipping_destination, tracking_number,
            shipping_internal, total, status, items, history, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
         id,
         code,
         order.customer.email,
@@ -2727,6 +2762,9 @@ export class AuthStore extends DurableObject {
         order.customer.phone,
         order.customer.address,
         customer.id,
+        accountIdentity.name,
+        accountIdentity.email,
+        accountIdentity.phone,
         order.customer.district,
         order.customer.city,
         order.customer.province,
@@ -2754,7 +2792,7 @@ export class AuthStore extends DurableObject {
       );
     } catch (error) {
       const existing = this.findOrderByClientId(clientId);
-      if (existing && (!existing.email || existing.email === normalizeEmail(customer.email))) {
+      if (existing && existing.customer_id === customer.id) {
         return { ok: true, order: this.orderFromRow(existing), duplicate: true };
       }
       throw error;
@@ -3103,9 +3141,7 @@ export class AuthStore extends DurableObject {
     return this.ctx.blockConcurrencyWhile(async () => {
       const row = this.getOrder(id);
       if (!row) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
-      const sameOwner =
-        (row.customer_id && customer && row.customer_id === customer.id) ||
-        normalizeEmail(row.email) === normalizeEmail(customer && customer.email);
+      const sameOwner = Boolean(customer && customer.id && row.customer_id === customer.id);
       if (!sameOwner) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
       if (row.status === "batal") {
         return { ok: false, error: "Pesanan sudah dibatalkan.", statusCode: 400 };
@@ -3245,19 +3281,17 @@ export class AuthStore extends DurableObject {
   }
 
   async listOrders(customer, all = false) {
-    const rows = all
-      ? this.ctx.storage.sql
-          .exec("SELECT * FROM shop_orders ORDER BY created_at DESC LIMIT 500")
-          .toArray()
-      : this.ctx.storage.sql
-          .exec(
-            `SELECT * FROM shop_orders
-              WHERE customer_id = ? OR (customer_id IS NULL AND email = ?)
-              ORDER BY created_at DESC LIMIT 200`,
-            customer.id,
-            normalizeEmail(customer.email),
-          )
-          .toArray();
+    let rows;
+    if (all) {
+      rows = this.ctx.storage.sql.exec("SELECT * FROM shop_orders ORDER BY created_at DESC LIMIT 500").toArray();
+    } else if (customer && customer.role === "warehouse") {
+      rows = this.ctx.storage.sql.exec("SELECT * FROM shop_orders WHERE status NOT IN ('selesai', 'batal') ORDER BY created_at DESC LIMIT 200").toArray();
+    } else {
+      rows = this.ctx.storage.sql.exec(
+        "SELECT * FROM shop_orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 200",
+        customer && customer.id ? customer.id : "",
+      ).toArray();
+    }
     return rows.map((row) => this.orderFromRow(row));
   }
 
@@ -3277,7 +3311,7 @@ export class AuthStore extends DurableObject {
     const now = Date.now();
     const isStaff = ["owner", "cashier", "warehouse"].includes(role);
     const isCustomer = role === "customer";
-    const owns = row.customer_id === (actor && actor.id) || normalizeEmail(row.email) === normalizeEmail(actor && actor.email);
+    const owns = Boolean(actor && actor.id && row.customer_id === actor.id);
     if (isCustomer && !owns) return { ok: false, error: "Pesanan ini bukan milik Anda." };
 
     let next = row.status;
@@ -4009,11 +4043,7 @@ function canReadOrder(user, order) {
   if (!user || !order) return false;
   if (user.role !== "customer") return true;
   const orderCustomerId = order.customerId || order.customer_id || "";
-  const orderEmail = (order.customer && order.customer.email) || order.email || "";
-  return (
-    (orderCustomerId && orderCustomerId === user.id) ||
-    (orderEmail && normalizeEmail(orderEmail) === normalizeEmail(user.email))
-  );
+  return Boolean(orderCustomerId && orderCustomerId === user.id);
 }
 
 /** Satu-satunya tempat API key RajaOngkir dipakai: di server, tidak di browser. */
