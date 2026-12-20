@@ -672,7 +672,7 @@
 /* Automatic filter collapse/reveal. The shared script sets an explicit
    measured height, then animates only the filter panel itself. */
 .tm-filter-ready {
-  overflow: hidden;
+  overflow: visible;
   transition:
     height 200ms ease,
     margin-block 200ms ease,
@@ -682,6 +682,7 @@
     transform 200ms ease;
 }
 .tm-filter-ready.tm-filter-collapsed {
+  overflow: hidden;
   height: 0 !important;
   min-height: 0 !important;
   margin-block: 0 !important;
@@ -934,3 +935,108 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
   background: #ffffff;
   border-radius: 9999px !important;
 }
+
+
+/* Desktop layout guard: reserve the sidebar width before sizing page content. */
+@media (min-width: 768px) {
+  body.tm-shell {
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .tm-shell {
+    width: 100%;
+    max-width: 100vw;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .tm-shell > .tm-maincol,
+  .tm-shell .tm-maincol {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .tm-shell .tm-maincol > .tm-topbar,
+  .tm-shell .tm-maincol > .tm-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Wrap the toolbar only when the actual content column needs the space.
+     Action controls retain their usable dimensions and never clip at the edge. */
+  body.tm-shell #header-actions {
+    display: flex !important;
+    flex: 0 1 auto;
+    flex-flow: column nowrap;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.tm-shell #filter-bar[data-scroll-filter] {
+    display: flex !important;
+    flex: 0 1 auto;
+    flex-flow: row wrap !important;
+    align-items: center !important;
+    align-content: flex-start;
+    justify-content: flex-start;
+    gap: 8px !important;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: visible !important;
+    padding: 3px 2px 6px !important;
+  }
+
+  body.tm-shell #preset-group.period-segmented {
+    flex: 0 1 auto !important;
+    flex-wrap: wrap !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  body.tm-shell #preset-group.period-segmented > [data-preset] {
+    flex: 0 1 auto !important;
+    min-width: 0;
+    padding-inline: clamp(7px, .7vw, 11px) !important;
+    font-size: clamp(10px, .72vw, 11px);
+  }
+
+  body.tm-shell #filter-bar #custom-range-bar {
+    flex: 0 1 auto !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  body.tm-shell #filter-bar #granularity {
+    flex: 0 1 165px !important;
+    width: 165px !important;
+    min-width: 135px !important;
+    max-width: 100%;
+  }
+
+  body.tm-shell #filter-bar #filter-refresh-btn {
+    flex: 0 0 40px !important;
+  }
+
+  body.tm-shell #filter-bar #export-csv-btn {
+    flex: 0 0 auto !important;
+    min-width: max-content;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+}
+
+/* The collapsed state clips only during the height transition.
+   Expanded filter bars remain overflow-visible so pill strokes and shadows stay intact. */
