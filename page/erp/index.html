@@ -33,7 +33,7 @@
     }
   };
 </script>
-<link rel="stylesheet" href="assets/styles.css?v=20261220-2">
+<link rel="stylesheet" href="assets/styles.css?v=20261220-3">
 <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
 <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-3">
 <meta name="robots" content="noindex, nofollow">
@@ -129,13 +129,8 @@
         <p id="page-subtitle" hidden class="text-[11.5px] text-slate-500"></p>
       </div>
 
-      <div id="header-actions" class="flex flex-wrap items-center gap-2">
-        <button id="filter-toggle" type="button" class="chip filter-toggle" aria-expanded="true" aria-controls="filter-bar" title="Sembunyikan atau tampilkan filter tanggal">
-          <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5" aria-hidden="true"></i>
-          <span id="filter-toggle-label">Sembunyikan filter</span>
-        </button>
-
-        <div id="filter-bar" data-scroll-filter data-filter-toggle="#filter-toggle" data-filter-layout="inline" data-scroll-down-threshold="1" data-scroll-up-threshold="8" data-scroll-collapse-after="100" data-scroll-top-reset="20" data-scroll-cooldown="100" class="flex flex-wrap items-center gap-2">
+      <div id="header-actions" class="flex w-full min-w-0 flex-col items-stretch gap-2">
+        <div id="filter-bar" data-scroll-filter class="flex w-full min-w-0 flex-nowrap items-center gap-2">
           <div class="period-segmented" id="preset-group" role="group" aria-label="Pilih periode dashboard">
             <button type="button" data-preset="day" class="chip" aria-pressed="false">Hari Ini</button>
             <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
@@ -168,7 +163,7 @@
           </button>
         </div>
 
-        <div class="ml-auto flex items-center gap-2 pl-2 border-l border-[#16330024]">
+        <div id="export-actions" class="flex w-full items-center justify-end">
           <button id="export-csv-btn" onclick="App.exportCSV()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
           </button>
@@ -998,12 +993,12 @@
   </footer>
 </div>
 
-<script src="/assets/filter-toolbar.js?v=20261220-2"></script>
+<script src="/assets/filter-toolbar.js?v=20261220-3"></script>
 <script src="assets/data.js?v=20261219-1"></script>
 <script src="assets/ai.js"></script>
 <script src="assets/employees.js"></script>
 <script src="assets/ecommerce-analytics.js"></script>
-<script src="assets/app.js?v=20261220-1"></script>
+<script src="assets/app.js?v=20261220-2"></script>
 <script src="/assets/app-motion.js?v=20261220-2" defer></script>
 </body>
 </html>

@@ -1,12 +1,14 @@
-(function(){'use strict';if(window.MertaniFilterToolbar)return;const entries=new Set();let root=null,frame=0,prev=0,bound=false;
-const DEFAULTS={down:12,up:16,limit:120,top:24,cooldown:280};
-function scroller(){const c=document.querySelector('.tm-content');if(c){const s=getComputedStyle(c);if((s.overflowY==='auto'||s.overflowY==='scroll')&&c.scrollHeight>c.clientHeight+1)return c;}return window;}
-function y(){return root&&root!==window?Math.max(0,root.scrollTop||0):Math.max(0,window.scrollY||document.documentElement.scrollTop||0);}
-function numberAttr(bar,name,fallback){const value=Number(bar.dataset[name]);return Number.isFinite(value)&&value>=0?value:fallback;}
-function set(e,h,manual){h=!!h;if(manual)e.manual=h;if(e.hidden===h)return;e.hidden=h;e.wrap.classList.toggle('is-collapsed',h);e.btn.setAttribute('aria-expanded',String(!h));e.btn.setAttribute('aria-label',h?'Tampilkan filter':'Sembunyikan filter');e.btn.title=h?'Tampilkan filter':'Sembunyikan filter';const l=e.btn.querySelector('[data-filter-toggle-label]');if(l)l.textContent=h?'Tampilkan filter':'Sembunyikan filter';if(e.change)e.change(h);e.lastChange=performance.now();}
-function register(bar,btn,change){if(typeof bar==='string')bar=document.querySelector(bar);if(typeof btn==='string')btn=document.querySelector(btn);if(!bar)return null;if(bar.__filterToolbarEntry){if(typeof change==='function')bar.__filterToolbarEntry.change=change;return bar.__filterToolbarEntry;}const wrap=document.createElement('div');wrap.className='tm-filter-toolbar';if(bar.dataset.filterLayout==='inline')wrap.classList.add('tm-filter-toolbar--inline');const parent=bar.parentNode,anchor=btn&&btn.parentNode===parent?btn:bar;parent.insertBefore(wrap,anchor);if(btn&&btn.parentNode===parent)wrap.appendChild(btn);if(!btn){btn=document.createElement('button');btn.type='button';btn.className='tm-filter-toolbar__toggle';btn.innerHTML='<span data-filter-toggle-label>Sembunyikan filter</span>';wrap.appendChild(btn);}else{btn.classList.add('tm-filter-toolbar__toggle');const label=btn.querySelector('#filter-toggle-label');if(label)label.setAttribute('data-filter-toggle-label','');else if(!btn.querySelector('[data-filter-toggle-label]'))btn.insertAdjacentHTML('beforeend','<span data-filter-toggle-label>Sembunyikan filter</span>');}const clip=document.createElement('div');clip.className='tm-filter-toolbar__clip';const inner=document.createElement('div');inner.className='tm-filter-toolbar__inner';wrap.appendChild(clip);clip.appendChild(inner);inner.appendChild(bar);const e={bar,btn,wrap,hidden:false,manual:null,change:typeof change==='function'?change:null,distance:0,down:numberAttr(bar,'scrollDownThreshold',DEFAULTS.down),up:numberAttr(bar,'scrollUpThreshold',DEFAULTS.up),limit:numberAttr(bar,'scrollCollapseAfter',DEFAULTS.limit),top:numberAttr(bar,'scrollTopReset',DEFAULTS.top),cooldown:numberAttr(bar,'scrollCooldown',DEFAULTS.cooldown),lastChange:0};bar.__filterToolbarEntry=e;entries.add(e);btn.setAttribute('aria-controls',bar.id||'');btn.setAttribute('aria-expanded','true');btn.addEventListener('click',()=>{if(y()<=e.top){e.manual=null;set(e,false,false);return;}set(e,!e.hidden,true);});set(e,y()>e.limit,false);return e;}
-function scroll(){if(frame)return;frame=requestAnimationFrame(()=>{frame=0;const n=y(),d=n-prev,t=performance.now();entries.forEach(e=>{if(n<=e.top){e.manual=null;e.distance=0;set(e,false,false);return;}if(d>0)e.distance=e.distance>0?e.distance+d:d;else if(d<0)e.distance=e.distance<0?e.distance+d:d;if(t-e.lastChange<e.cooldown)return;if(e.distance>=e.down&&n>e.limit){if(e.manual===null)set(e,true,false);e.distance=0;}else if(e.distance<=-e.up){if(e.manual===null)set(e,false,false);e.distance=0;}});prev=n;});}
-function resize(){const next=scroller();if(next===root)return;if(root)root.removeEventListener('scroll',scroll);root=next;prev=y();entries.forEach(e=>{e.distance=0;});root.addEventListener('scroll',scroll,{passive:true});}
-function cleanup(){if(frame)cancelAnimationFrame(frame);if(root)root.removeEventListener('scroll',scroll);window.removeEventListener('resize',resize);window.removeEventListener('pagehide',cleanup);entries.clear();root=null;bound=false;frame=0;}
-function init(){if(!root){root=scroller();prev=y();}document.querySelectorAll('[data-scroll-filter]').forEach(b=>register(b,b.getAttribute('data-filter-toggle')||null));if(bound)return;bound=true;root.addEventListener('scroll',scroll,{passive:true});window.addEventListener('resize',resize,{passive:true});window.addEventListener('pagehide',cleanup,{once:true});}
-window.MertaniFilterToolbar={register,init};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();})();
+(function(){
+  'use strict';
+  if (window.MertaniFilterToolbar) return;
+  function register(bar) {
+    if (typeof bar === 'string') bar = document.querySelector(bar);
+    if (!bar) return null;
+    bar.classList.add('tm-filter-ready');
+    return bar;
+  }
+  function init() { document.querySelectorAll('[data-scroll-filter]').forEach(register); }
+  window.MertaniFilterToolbar = { register, init };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();

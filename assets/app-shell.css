@@ -611,18 +611,5 @@
 }
 
 
-/* Shared scroll-aware filter toolbar. */
-.tm-filter-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:.5rem;width:100%;min-width:0;contain:layout style}
-.tm-filter-toolbar--inline{flex-direction:row;align-items:center;gap:.5rem;width:auto;flex:1 1 auto}
-.tm-filter-toolbar__toggle{display:inline-flex;align-items:center;justify-content:center;align-self:flex-end;gap:.35rem;min-height:36px;padding:.45rem .75rem;border:1px solid #c4e8d1;border-radius:9999px;background:#fff;color:#007f3d;font-size:.72rem;font-weight:700;line-height:1.2;white-space:nowrap;flex:0 0 auto}
-.tm-filter-toolbar__toggle:hover{background:#effaf3}
-.tm-filter-toolbar__clip{display:grid;grid-template-rows:1fr;min-width:0;opacity:1;transform:translate3d(0,0,0);transition:grid-template-rows 200ms cubic-bezier(.22,1,.36,1),opacity 180ms ease,transform 200ms cubic-bezier(.22,1,.36,1)}
-.tm-filter-toolbar__inner{min-height:0;overflow:hidden}
-.tm-filter-toolbar.is-collapsed .tm-filter-toolbar__clip{grid-template-rows:0fr;opacity:0;transform:translate3d(0,-5px,0);pointer-events:none}
-.tm-filter-toolbar--inline .tm-filter-toolbar__toggle{align-self:center}
-.tm-filter-toolbar--inline .tm-filter-toolbar__clip{flex:1 1 auto}
-.tm-filter-toolbar--inline #filter-bar{flex-wrap:wrap}
-@media(max-width:767px){.period-segmented{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem!important;width:100%;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}.period-segmented>[data-preset]{display:inline-flex;align-items:center;justify-content:center;min-width:0;min-height:42px;padding:.55rem .65rem!important;border:1px solid #dbe5dd!important;border-radius:9999px!important;background:#fff!important;white-space:normal;text-align:center}.period-segmented>[data-preset="custom"]{grid-column:1/-1}}
-@media(prefers-reduced-motion:reduce){.tm-filter-toolbar__clip{transition:none!important}}
-
-@media(max-width:640px){body.tm-shell #header-actions>.tm-filter-toolbar--inline{width:100%;flex:1 1 100%;flex-wrap:wrap}.tm-filter-toolbar--inline .tm-filter-toolbar__toggle{margin-left:auto}.tm-filter-toolbar--inline .tm-filter-toolbar__clip{flex:1 1 100%}}
+/* Filter bars keep their page-specific layout; no injected collapse controls. */
+.tm-filter-ready{min-width:0}

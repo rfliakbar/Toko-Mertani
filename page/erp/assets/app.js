@@ -17,7 +17,6 @@
     selectedYear: String(D.wibParts(nowInit).y),
     specificDate: D.dateKey(nowInit),
     granularity: 'auto',
-    filterHidden: false,
     range: null,
     rangeOverride: null,
     drill: null,
@@ -1935,7 +1934,7 @@
 
   /* ---------------- Event ---------------- */
   /* ---------------- Filter periode ---------------- */
-  const HEADER_CONTEXT_IDS = ['filter-toggle', 'filter-bar', 'period-status', 'export-csv-btn'];
+  const HEADER_CONTEXT_IDS = ['filter-bar', 'period-status', 'export-csv-btn'];
   const headerContextNodes = [];
   let headerContextReady = false;
 
@@ -2019,10 +2018,6 @@
     }
   }
 
-  function bindDashboardFilterAutoReveal() {
-    if (window.MertaniFilterToolbar) window.MertaniFilterToolbar.register($('filter-bar'), $('filter-toggle'), (hidden) => { state.filterHidden = Boolean(hidden); });
-  }
-
   function bindControls() {
     const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
     const customButton = document.querySelector('#preset-group [data-preset="custom"]');
@@ -2078,8 +2073,6 @@
 
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
     if (state.preset === 'custom') showCustomBar(true); else showCustomBar(false);
-
-    bindDashboardFilterAutoReveal();
 
     $('granularity').addEventListener('change', (e) => {
       state.granularity = e.target.value;
