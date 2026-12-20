@@ -620,12 +620,16 @@ function allowedRolesFor(pathname) {
   // Halaman yang menyimpan data pelanggan saja yang memerlukan login customer.
   if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
-  if (pathname === "/page/erp/support.html") return ["owner", "cashier"];
-  if (isUnder("/page/erp")) return ["owner"];
-  if (isUnder("/page/kasir")) return ["owner", "cashier", "warehouse"];
-  if (isUnder("/page/gudang")) return ["owner", "cashier", "warehouse"];
-  if (isUnder("/page/admin")) return ["owner"];
-  if (isUnder("/page/analytics")) return ["owner"];
+  if (pathname === "/page/erp/support.html" || pathname === "/erp/support.html") return ["owner", "cashier"];
+
+  // Lindungi URL kanonis, URL alias pendek, dan direktori asset /page.
+  // Jangan mengandalkan _redirects/redirect client karena halaman internal
+  // harus diperiksa sesi server sebelum HTML atau JS dikirim ke browser.
+  if (isUnder("/page/erp") || isUnder("/erp")) return ["owner"];
+  if (isUnder("/page/kasir") || isUnder("/kasir")) return ["owner", "cashier"];
+  if (isUnder("/page/gudang") || isUnder("/gudang")) return ["owner", "warehouse"];
+  if (isUnder("/page/admin") || isUnder("/admin")) return ["owner"];
+  if (isUnder("/page/analytics") || isUnder("/analytics")) return ["owner"];
   return null;
 }
 
