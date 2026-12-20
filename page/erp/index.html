@@ -186,18 +186,23 @@
          VIEW: DASHBOARD
     ================================================================= -->
     <section id="view-dashboard" class="view active space-y-5">
-      <div class="dash-hero">
-        <div class="min-w-0">
-          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-agri-600">Ringkasan Operasional</p>
-          <h2 class="mt-1 text-xl sm:text-2xl font-extrabold text-agri-950 leading-tight">Selamat datang, <span id="welcome-name">Pengguna</span></h2>
-          <p class="mt-1 text-[11.5px] text-slate-500">Pantau penjualan, stok, dan laba Toko Mertani pada periode aktif.</p>
-        </div>
-        <div class="dash-hero-period">
-          <i data-lucide="calendar-range" class="w-4 h-4 text-agri-600" aria-hidden="true"></i>
-          <div>
-            <p class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Periode aktif</p>
-            <p class="text-[11.5px] font-bold text-agri-800" id="welcome-period">Memuat periode…</p>
+      <div class="dash-hero weather-hero" id="weather-hero" aria-label="Ringkasan operasional dan cuaca Wonosobo">
+        <div class="weather-hero-copy min-w-0">
+          <p class="weather-eyebrow">RINGKASAN OPERASIONAL</p>
+          <h2 class="weather-welcome">Selamat datang, <span id="welcome-name">Pengguna</span></h2>
+          <p class="weather-description">Pantau penjualan, stok, dan laba Toko Mertani pada periode aktif.</p>
+          <div class="weather-meta">
+            <span class="weather-location"><i data-lucide="map-pin" aria-hidden="true"></i> Wonosobo</span>
+            <span id="weather-updated">Memuat data BMKG…</span>
+            <span id="weather-condition">Cuaca sedang diperbarui</span>
           </div>
+          <p class="weather-source">Prakiraan cuaca · Sumber: BMKG</p>
+        </div>
+        <div class="weather-hero-data">
+          <div id="weather-icon" class="weather-symbol" aria-hidden="true">☁</div>
+          <div id="weather-temperature" class="weather-temperature">--°</div>
+          <p id="weather-range" class="weather-range">H:--° L:--°</p>
+          <div class="weather-period-badge"><span>PERIODE AKTIF</span><strong id="welcome-period">Memuat periode…</strong></div>
         </div>
       </div>
 
@@ -997,6 +1002,7 @@
 <script src="assets/employees.js"></script>
 <script src="assets/ecommerce-analytics.js"></script>
 <script src="assets/app.js?v=20261220-4"></script>
+<script src="assets/weather-card.js?v=20261220-1" defer></script>
 <script src="/assets/app-motion.js?v=20261220-2" defer></script>
   <script src="/assets/product-tour.js?v=20261220-1" defer></script>
 </body>
