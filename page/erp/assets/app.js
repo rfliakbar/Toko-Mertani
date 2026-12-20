@@ -2187,6 +2187,11 @@
     bindNav();
     bindControls();
     await loadSession();
+    try {
+      await D.syncServerSales();
+    } catch (error) {
+      console.warn('[AgriERP] Sinkronisasi transaksi server gagal:', error);
+    }
     restoreRoute();
     go(state.view, { skipRoute: true });
     setInterval(() => { $('footer-clock').textContent = new Date().toLocaleString('id-ID'); }, 30000);
