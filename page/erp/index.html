@@ -168,15 +168,7 @@
         </div>
       </div>
     </div>
-    <div id="period-status" data-scroll-filter class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
-      <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
-        <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-agri-600"></i>
-        Periode aktif: <span id="period-label" class="font-semibold text-agri-700">Bulan ini</span>
-        <span class="text-slate-300">|</span>
-        <i data-lucide="database" class="w-3.5 h-3.5 text-agri-600"></i>
-        <span id="data-meta" class="font-mono text-[10.5px]">-</span>
-      </p>
-    </div>
+
   </header>
 
   <main class="tm-content flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-6 space-y-6">
@@ -197,6 +189,15 @@
             <span id="weather-condition">Cuaca sedang diperbarui</span>
           </div>
           <p class="weather-source">Prakiraan cuaca · Sumber: BMKG</p>
+    <div id="period-status" class="weather-period-info" aria-label="Informasi periode dan data">
+      <p class="text-[11px] flex items-center gap-1.5">
+        <i data-lucide="calendar-range" aria-hidden="true"></i>
+        Periode aktif: <span id="period-label" class="font-semibold">Bulan ini</span>
+        <span class="weather-period-separator" aria-hidden="true">|</span>
+        <i data-lucide="database" aria-hidden="true"></i>
+        <span id="data-meta" class="font-mono text-[10.5px]">-</span>
+      </p>
+    </div>
         </div>
         <div class="weather-hero-data">
           <div id="weather-icon" class="weather-symbol" aria-hidden="true">☁</div>
