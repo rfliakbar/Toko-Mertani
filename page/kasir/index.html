@@ -244,7 +244,7 @@
                         <i data-lucide="images" class="w-4 h-4"></i>
                         <span data-shell-label>Pengaturan Poster</span>
                     </button>
-                    <a id="owner-customer-reports" href="/page/erp/support.html" class="hidden sidebar-link" aria-label="Laporan Customer" title="Buka laporan dan tanggapan pelanggan">
+                    <a id="owner-customer-reports" href="/page/erp/support" class="hidden sidebar-link" aria-label="Laporan Customer" title="Buka laporan dan tanggapan pelanggan">
                         <i data-lucide="message-square-text" class="w-4 h-4"></i>
                         <span data-shell-label>Laporan Customer</span>
                     </a>
@@ -2297,9 +2297,12 @@
                     }
                 }
 
-                document.getElementById('greeting-name').textContent = name;
-                document.getElementById('sidebar-user-name').textContent = name;
-                document.getElementById('sidebar-user-role').textContent = role;
+                var greetingEl = document.getElementById('greeting-name');
+                if (greetingEl) greetingEl.textContent = name;
+                var userNameEl = document.getElementById('sidebar-user-name');
+                if (userNameEl) userNameEl.textContent = name;
+                var userRoleEl = document.getElementById('sidebar-user-role');
+                if (userRoleEl) userRoleEl.textContent = role;
                 var avatar = document.getElementById('sidebar-avatar');
                     if (avatar) avatar.textContent = name.charAt(0).toUpperCase() || 'U';
                 var emailEl = document.getElementById('sidebar-user-email');
