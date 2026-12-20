@@ -849,3 +849,75 @@ body.tm-shell #period-status p{display:flex;flex-wrap:wrap;align-items:center;ga
   body.tm-shell #preset-group.period-segmented>[data-preset]{min-height:2.5rem}
 }
 @media(prefers-reduced-motion:reduce){body.tm-shell #filter-bar{scroll-behavior:auto}}
+
+
+/* Final responsive override for the dashboard period selector. */
+@media (max-width: 767px) {
+  body.tm-shell #filter-bar[data-scroll-filter] {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  body.tm-shell #preset-group.period-segmented {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  body.tm-shell #preset-group.period-segmented > [data-preset] {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+    padding: .6rem .85rem !important;
+    border: 1px solid #dbe5dd !important;
+    border-radius: 12px !important;
+    background: #ffffff !important;
+    color: #36513d !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+  body.tm-shell #preset-group.period-segmented > [data-preset].active {
+    background: #71833c !important;
+    border-color: #71833c !important;
+    color: #ffffff !important;
+  }
+  body.tm-shell #filter-bar #granularity {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body.tm-shell #filter-bar #filter-refresh-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 42px !important;
+  }
+  body.tm-shell #filter-bar #custom-range-bar {
+    width: 100% !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  body.tm-shell #filter-bar[data-scroll-filter] {
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  body.tm-shell #preset-group.period-segmented {
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+}
