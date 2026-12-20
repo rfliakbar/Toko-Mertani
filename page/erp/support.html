@@ -87,7 +87,7 @@
   $('refresh').addEventListener('click',function(){load().catch(function(err){showNotice(err.message)})});
   $('saveStatus').addEventListener('click',async function(){var b=$('saveStatus');b.disabled=true;try{await api('/api/support/tickets/'+encodeURIComponent(activeId),{method:'PATCH',body:{status:$('statusSelect').value,reason:$('reason').value}});showNotice('Status laporan berhasil diperbarui.');await open(activeId)}catch(e){showNotice(e.message)}finally{b.disabled=false}});
   $('replyForm').addEventListener('submit',async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;try{await api('/api/support/tickets/'+encodeURIComponent(activeId)+'/messages',{method:'POST',body:{message:$('reply').value.trim()}});$('reply').value='';showNotice('Tanggapan berhasil dikirim.');await open(activeId)}catch(err){showNotice(err.message)}finally{b.disabled=false}});
-  load().catch(function(e){showNotice(e.message);$('ticketList').textContent='Daftar laporan tidak dapat dimuat. Pastikan Anda login menggunakan akun Pemilik.'});
+  load().catch(function(e){showNotice(e.message);$('ticketList').textContent='Daftar laporan tidak dapat dimuat. Pastikan Anda login menggunakan akun Pemilik atau Kasir, lalu muat ulang halaman.'});
 })();
 </script>
 </body>
