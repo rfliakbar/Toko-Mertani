@@ -1179,3 +1179,11 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
 .tm-shell button:focus-visible,.tm-shell [role="button"]:focus-visible,.tm-shell .btn:focus-visible,.tm-shell input[type="button"]:focus-visible,.tm-shell input[type="submit"]:focus-visible{outline:1px solid #64748b!important;outline-offset:2px}
 .tm-shell .tm-sidebar nav button.active,.tm-shell .tm-sidebar nav a.active,.tm-shell .tm-sidebar nav .nav-btn[aria-current="page"],.tm-shell .tm-sidebar nav .nav-btn.bg-agri-600{box-shadow:none!important}
 .tm-shell input:focus,.tm-shell select:focus,.tm-shell textarea:focus,.tm-shell .specific-date-wrap:focus-within{box-shadow:none!important}
+
+
+/* App-wide flat interaction states: avoid any button, input, or focus glow. */
+button:hover,[role="button"]:hover,.btn:hover,input[type="button"]:hover,input[type="submit"]:hover{box-shadow:none!important}
+button:focus,[role="button"]:focus,.btn:focus,input[type="button"]:focus,input[type="submit"]:focus{box-shadow:none!important}
+button:active,[role="button"]:active,.btn:active,input[type="button"]:active,input[type="submit"]:active{box-shadow:none!important;transform:translateY(1px) scale(.995)}
+button:focus-visible,[role="button"]:focus-visible,.btn:focus-visible,input[type="button"]:focus-visible,input[type="submit"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:1px solid #64748b!important;outline-offset:2px;box-shadow:none!important}
+input:focus,select:focus,textarea:focus{box-shadow:none!important}

@@ -290,3 +290,12 @@ button[class*="bg-[#163300]"]:active:not(:disabled) {
   .tm-shell .tm-content select,
   .tm-shell .tm-content textarea { font-size: 16px; }
 }
+
+
+/* Final override for the navy shell, loaded after app-shell.css. */
+.tm-shell button,.tm-shell [role="button"],.tm-shell .btn,.tm-shell input[type="button"],.tm-shell input[type="submit"]{box-shadow:none!important}
+.tm-shell button:hover,.tm-shell [role="button"]:hover,.tm-shell .btn:hover,.tm-shell input[type="button"]:hover,.tm-shell input[type="submit"]:hover{box-shadow:none!important}
+.tm-shell button:focus,.tm-shell button:focus-visible,.tm-shell [role="button"]:focus,.tm-shell [role="button"]:focus-visible,.tm-shell .btn:focus,.tm-shell .btn:focus-visible,.tm-shell input[type="button"]:focus,.tm-shell input[type="button"]:focus-visible,.tm-shell input[type="submit"]:focus,.tm-shell input[type="submit"]:focus-visible{outline:1px solid #94a3b8!important;outline-offset:2px;box-shadow:none!important}
+.tm-shell button:active,.tm-shell [role="button"]:active,.tm-shell .btn:active,.tm-shell input[type="button"]:active,.tm-shell input[type="submit"]:active{box-shadow:none!important;transform:translateY(1px) scale(.995)}
+.tm-shell .tm-content input:focus,.tm-shell .tm-content select:focus,.tm-shell .tm-content textarea:focus{box-shadow:none!important}
+.tm-shell .tm-sidebar nav a.active,.tm-shell .tm-sidebar nav button.active,.tm-shell .tm-sidebar nav a.is-active,.tm-shell .tm-sidebar nav button.is-active,.tm-shell .tm-sidebar nav a[aria-current="page"],.tm-shell .tm-sidebar nav button[aria-current="page"],.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"],.tm-shell .tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600,.tm-shell .tm-sidebar .sidebar-link.is-active{box-shadow:none!important}
