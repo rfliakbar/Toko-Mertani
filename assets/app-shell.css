@@ -1149,28 +1149,11 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
 /* Legacy mobile height-transition tuning removed. Mobile promotion is now temporary. */
 
  
-/* Mobile uses compositor-only exit/entry. Layout dimensions stay untouched
-   during the animation; JS removes the collapsed bar after transform ends. */
+/* Mobile filter collapse is immediate. Do not animate or retain an
+   in-flow box while collapsed: remove the filter node from layout entirely. */
 @media (max-width: 767px) {
-  body.tm-shell .tm-filter-ready {
-    overflow: visible !important;height: auto !important;min-height: 0 !important;max-height: none !important;
-    opacity: 1;visibility: visible;transform: translate3d(0,0,0);
-    transition: transform 180ms cubic-bezier(.2,.7,.2,1), opacity 150ms ease,
-      visibility 0s linear 0s !important;
-  }
-  body.tm-shell .tm-filter-ready.tm-filter-animating {will-change: transform, opacity;}
-  body.tm-shell .tm-filter-ready.tm-filter-collapsed {
-    overflow: visible !important;height: auto !important;min-height: 0 !important;max-height: none !important;
-    opacity: 0;visibility: hidden;transform: translate3d(0,-105%,0);pointer-events: none;
-    transition: transform 180ms cubic-bezier(.2,.7,.2,1), opacity 150ms ease,
-      visibility 0s linear 180ms !important;
-  }
-}
-
-/* Mobile filter collapse: beat page-level display:flex/grid !important rules.
-   The toolbar remains in-flow during its exit animation, then [hidden] must
-   remove the actual filter node from layout instead of leaving a blank track. */
-@media (max-width: 767px) {
+  body.tm-shell #filter-bar[data-scroll-filter].tm-filter-ready.tm-filter-collapsed,
+  body.tm-shell [data-scroll-filter].tm-filter-ready.tm-filter-collapsed,
   body.tm-shell #filter-bar[data-scroll-filter].tm-filter-ready[hidden],
   body.tm-shell [data-scroll-filter].tm-filter-ready[hidden] {
     display: none !important;
@@ -1178,7 +1161,11 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
     min-height: 0 !important;
     max-height: 0 !important;
     margin: 0 !important;
+    margin-block: 0 !important;
     padding: 0 !important;
+    padding-block: 0 !important;
+    border: 0 !important;
     border-width: 0 !important;
+    overflow: hidden !important;
   }
 }
