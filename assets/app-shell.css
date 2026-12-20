@@ -700,3 +700,62 @@
 .tm-filter-ready[hidden] {
   display: none !important;
 }
+
+
+/* Sticky identity of the active internal page. */
+.tm-sticky-page-title {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 35 !important;
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  padding-block: .65rem !important;
+  margin-block: -.25rem .5rem !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 0 rgb(15 23 42 / .08);
+  isolation: isolate;
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .tm-shell #filter-bar[data-scroll-filter] { flex-wrap: wrap !important; overflow: visible !important; }
+  .tm-shell #filter-bar .period-segmented { flex-wrap: wrap !important; max-width: 100%; }
+}
+@media (max-width: 767px) {
+  .tm-shell [data-scroll-filter].flex,
+  .tm-shell [data-scroll-filter].grid {
+    flex-direction: column !important; flex-wrap: nowrap !important;
+    align-items: stretch !important; overflow: visible !important;
+    width: 100%; gap: 8px !important;
+  }
+  .tm-shell [data-scroll-filter].flex > *,
+  .tm-shell [data-scroll-filter].grid > * {
+    flex: 1 1 auto !important; width: 100% !important;
+    min-width: 0 !important; max-width: 100%;
+  }
+  .tm-shell #filter-bar[data-scroll-filter] {
+    display: flex !important; flex-direction: column !important;
+    align-items: stretch !important; overflow: visible !important;
+  }
+  .tm-shell #preset-group.period-segmented {
+    display: flex !important; flex-direction: column !important;
+    flex-wrap: nowrap !important; align-items: stretch !important;
+    width: 100% !important; max-width: 100%; gap: 8px !important;
+    padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: transparent !important; overflow: visible !important;
+  }
+  .tm-shell #preset-group.period-segmented .chip {
+    display: flex !important; align-items: center; justify-content: space-between;
+    width: 100% !important; min-width: 0 !important; min-height: 42px;
+    padding: 10px 14px !important; white-space: normal !important; text-align: left;
+    border: 1px solid #d8e1d9 !important; border-radius: 12px !important;
+    background: #ffffff !important; color: #36513d !important;
+  }
+  .tm-shell #preset-group.period-segmented .chip.active,
+  .tm-shell #preset-group.period-segmented .chip[aria-pressed="true"] {
+    border-color: #71833c !important; background: #71833c !important; color: #ffffff !important;
+  }
+  .tm-shell #filter-bar[data-scroll-filter] > select,
+  .tm-shell #filter-bar[data-scroll-filter] > button,
+  .tm-shell #custom-range-bar { width: 100% !important; min-width: 0 !important; min-height: 42px; }
+  .tm-shell .tm-content, .tm-shell .tm-maincol { min-width: 0; max-width: 100%; }
+}

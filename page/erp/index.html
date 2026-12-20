@@ -163,14 +163,14 @@
           </button>
         </div>
 
-        <div id="export-actions" class="flex w-full items-center justify-end">
+        <div id="export-actions" data-scroll-filter class="flex w-full items-center justify-end">
           <button id="export-csv-btn" onclick="App.exportCSV()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
           </button>
         </div>
       </div>
     </div>
-    <div id="period-status" class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
+    <div id="period-status" data-scroll-filter class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
       <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
         <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-agri-600"></i>
         Periode aktif: <span id="period-label" class="font-semibold text-agri-700">Bulan ini</span>

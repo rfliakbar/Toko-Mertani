@@ -1,195 +1,73 @@
 (function () {
-  'use strict';
-
-  if (window.MertaniFilterToolbar && window.MertaniFilterToolbar.version === 2) return;
-
-  var COLLAPSE_AFTER = 100;
-  var REVEAL_DELTA = 8;
-  var TOP_RESET = 20;
-  var COOLDOWN = 250;
-  var bars = new Set();
-  var roots = new Map();
-
-  function getScrollRoot(element) {
-    var parent = element.parentElement;
-    while (parent && parent !== document.body && parent !== document.documentElement) {
-      var style = window.getComputedStyle(parent);
-      if (/(auto|scroll|overlay)/.test(style.overflowY)) return parent;
-      parent = parent.parentElement;
-    }
-    var contentScroller = document.querySelector('.tm-content');
-    if (contentScroller) {
-      var contentStyle = window.getComputedStyle(contentScroller);
-      if (/(auto|scroll|overlay)/.test(contentStyle.overflowY)) return contentScroller;
-    }
-    return window;
-  }
-
-  function getScrollY(root) {
-    return root === window
-      ? (window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0)
-      : root.scrollTop;
-  }
-
-  function setExpanded(bar, expanded) {
-    if (!bar || bar.classList.contains('tm-filter-collapsed') === !expanded) return;
-    if (expanded) {
-      bar.hidden = false;
-      bar.classList.remove('tm-filter-collapsed');
-      bar.inert = false;
-      bar.removeAttribute('aria-hidden');
-      var targetHeight = bar.scrollHeight;
-      if (!targetHeight) {
-        bar.style.height = '';
-        return;
-      }
-      bar.style.height = '0px';
-      requestAnimationFrame(function () {
-        if (!bar.isConnected || bar.classList.contains('tm-filter-collapsed')) return;
-        bar.style.height = targetHeight + 'px';
-      });
-    } else {
-      if (!bar.getClientRects().length) return;
-      var currentHeight = bar.getBoundingClientRect().height;
-      if (currentHeight <= 0) {
-        bar.classList.add('tm-filter-collapsed');
-        bar.inert = true;
-        bar.setAttribute('aria-hidden', 'true');
-        bar.hidden = true;
-        bar.style.height = '0px';
-        return;
-      }
-      bar.style.height = currentHeight + 'px';
-      bar.offsetHeight;
-      bar.classList.add('tm-filter-collapsed');
-      bar.inert = true;
-      bar.setAttribute('aria-hidden', 'true');
-      requestAnimationFrame(function () {
-        if (bar.isConnected && bar.classList.contains('tm-filter-collapsed')) {
-          bar.style.height = '0px';
-        }
-      });
-    }
-  }
-
-  function handleRoot(root) {
-    var state = roots.get(root);
-    if (!state || state.frame) return;
-    state.frame = requestAnimationFrame(function () {
-      state.frame = 0;
-      var currentY = getScrollY(root);
-      var delta = currentY - state.previousY;
-      var now = performance.now();
-
-      if (currentY <= TOP_RESET) {
-        state.upwardDistance = 0;
-        state.lastChange = 0;
-        state.bars.forEach(function (bar) { setExpanded(bar, true); });
-      } else if (delta < 0) {
-        state.upwardDistance += Math.abs(delta);
-        if (state.upwardDistance >= REVEAL_DELTA) {
-          var changed = false;
-          state.bars.forEach(function (bar) {
-            if (bar.classList.contains('tm-filter-collapsed')) {
-              setExpanded(bar, true);
-              changed = true;
-            }
-          });
-          if (changed) state.lastChange = now;
-          state.upwardDistance = 0;
-        }
-      } else if (delta > 0) {
-        state.upwardDistance = 0;
-        if (currentY > COLLAPSE_AFTER && now - state.lastChange >= COOLDOWN) {
-          var collapsed = false;
-          state.bars.forEach(function (bar) {
-            if (!bar.classList.contains('tm-filter-collapsed')) {
-              setExpanded(bar, false);
-              collapsed = true;
-            }
-          });
-          if (collapsed) state.lastChange = now;
-        }
-      }
-
-      state.previousY = currentY;
-    });
-  }
-
-  function attachRoot(root, bar) {
-    var state = roots.get(root);
-    if (!state) {
-      state = {
-        bars: new Set(),
-        previousY: getScrollY(root),
-        upwardDistance: 0,
-        lastChange: 0,
-        frame: 0,
-        listener: null
-      };
-      state.listener = function () { handleRoot(root); };
-      roots.set(root, state);
-      if (root === window) {
-        window.addEventListener('scroll', state.listener, { passive: true });
-      } else {
-        root.addEventListener('scroll', state.listener, { passive: true });
-      }
-    }
-    state.bars.add(bar);
-    if (getScrollY(root) > COLLAPSE_AFTER) setExpanded(bar, false);
-  }
-
-  function register(bar) {
-    if (typeof bar === 'string') bar = document.querySelector(bar);
-    if (!bar || bars.has(bar)) return bar || null;
-    bars.add(bar);
-    bar.classList.add('tm-filter-ready');
-    attachRoot(getScrollRoot(bar), bar);
-
-    bar.addEventListener('transitionend', function (event) {
-      if (event.target === bar && event.propertyName === 'height') {
-        if (bar.classList.contains('tm-filter-collapsed')) bar.hidden = true;
-        else bar.style.height = '';
-      }
-    });
-    return bar;
-  }
-
-  function syncVisibleBars() {
-    bars.forEach(function (bar) {
-      if (!bar.isConnected || !bar.getClientRects().length) return;
-      var root = getScrollRoot(bar);
-      var y = getScrollY(root);
-      if (y <= TOP_RESET) setExpanded(bar, true);
-      else if (y > COLLAPSE_AFTER) setExpanded(bar, false);
-    });
-  }
-
-  function onTabNavigation(event) {
-    if (!event.target.closest || !event.target.closest('[data-tab], [data-cashier-tab], [data-view], [onclick*="switchTab"]')) return;
-    requestAnimationFrame(syncVisibleBars);
-  }
-
-  function init() {
-    document.querySelectorAll('[data-scroll-filter]').forEach(register);
-    document.addEventListener('click', onTabNavigation);
-  }
-
-  function destroy() {
-    document.removeEventListener('click', onTabNavigation);
-    roots.forEach(function (state, root) {
-      if (state.frame) cancelAnimationFrame(state.frame);
-      if (root === window) window.removeEventListener('scroll', state.listener);
-      else root.removeEventListener('scroll', state.listener);
-    });
-    roots.clear();
-    bars.clear();
-  }
-
-  window.MertaniFilterToolbar = { register: register, init: init, destroy: destroy, version: 2 };
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init, { once: true });
-  } else {
-    init();
-  }
+'use strict';
+if (window.MertaniFilterToolbar && window.MertaniFilterToolbar.version === 3) return;
+var COLLAPSE_AFTER=100, REVEAL_DELTA=8, TOP_RESET=20, COOLDOWN=250;
+var bars=new Set(), roots=new Map();
+function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');}
+function getScrollRoot(el){
+ var p=el.parentElement;
+ while(p&&p!==document.body&&p!==document.documentElement){if(/(auto|scroll|overlay)/.test(getComputedStyle(p).overflowY))return p;p=p.parentElement;}
+ var scroller=document.querySelector('.tm-content');
+ if(scroller&&/(auto|scroll|overlay)/.test(getComputedStyle(scroller).overflowY))return scroller;
+ return window;
+}
+function scrollY(root){return root===window?(window.scrollY||window.pageYOffset||document.documentElement.scrollTop||0):root.scrollTop;}
+function setExpanded(bar,expanded){
+ if(!bar||bar.classList.contains('tm-filter-collapsed')===!expanded)return;
+ if(expanded){
+  bar.hidden=false;bar.classList.remove('tm-filter-collapsed');bar.inert=false;bar.removeAttribute('aria-hidden');
+  var h=bar.scrollHeight;if(!h){bar.style.height='';return;}bar.style.height='0px';
+  requestAnimationFrame(function(){if(bar.isConnected&&!bar.classList.contains('tm-filter-collapsed'))bar.style.height=h+'px';});
+ }else{
+  if(!bar.getClientRects().length)return;var h=bar.getBoundingClientRect().height;
+  if(h<=0){bar.classList.add('tm-filter-collapsed');bar.inert=true;bar.setAttribute('aria-hidden','true');bar.hidden=true;bar.style.height='0px';return;}
+  bar.style.height=h+'px';bar.offsetHeight;bar.classList.add('tm-filter-collapsed');bar.inert=true;bar.setAttribute('aria-hidden','true');
+  requestAnimationFrame(function(){if(bar.isConnected&&bar.classList.contains('tm-filter-collapsed'))bar.style.height='0px';});
+ }
+}
+function handleRoot(root){
+ var s=roots.get(root);if(!s||s.frame)return;
+ s.frame=requestAnimationFrame(function(){
+  s.frame=0;var y=scrollY(root),d=y-s.previousY,now=performance.now();
+  if(y<=TOP_RESET){s.upwardDistance=0;s.lastChange=0;s.bars.forEach(function(b){setExpanded(b,true);});}
+  else if(d<0){s.upwardDistance+=Math.abs(d);if(s.upwardDistance>=REVEAL_DELTA){var changed=false;s.bars.forEach(function(b){if(b.classList.contains('tm-filter-collapsed')){setExpanded(b,true);changed=true;}});if(changed)s.lastChange=now;s.upwardDistance=0;}}
+  else if(d>0){s.upwardDistance=0;if(y>COLLAPSE_AFTER&&now-s.lastChange>=COOLDOWN){var changed=false;s.bars.forEach(function(b){if(!b.classList.contains('tm-filter-collapsed')){setExpanded(b,false);changed=true;}});if(changed)s.lastChange=now;}}
+  s.previousY=y;
+ });
+}
+function attachRoot(root,bar){
+ var s=roots.get(root);
+ if(!s){s={bars:new Set(),previousY:scrollY(root),upwardDistance:0,lastChange:0,frame:0,listener:null};s.listener=function(){handleRoot(root);};roots.set(root,s);root.addEventListener('scroll',s.listener,{passive:true});}
+ s.bars.add(bar);if(scrollY(root)>COLLAPSE_AFTER)setExpanded(bar,false);
+}
+function register(bar){
+ if(typeof bar==='string')bar=document.querySelector(bar);if(!bar||bars.has(bar))return bar||null;
+ bars.add(bar);bar.classList.add('tm-filter-ready');attachRoot(getScrollRoot(bar),bar);
+ bar.addEventListener('transitionend',function(e){if(e.target===bar&&e.propertyName==='height'){if(bar.classList.contains('tm-filter-collapsed'))bar.hidden=true;else bar.style.height='';}});
+ return bar;
+}
+function syncVisibleBars(){
+ bars.forEach(function(bar){if(!bar.isConnected||!visible(bar))return;var y=scrollY(getScrollRoot(bar));if(y<=TOP_RESET)setExpanded(bar,true);else if(y>COLLAPSE_AFTER)setExpanded(bar,false);});
+}
+function syncStickyTitle(){
+ var fixed=document.getElementById('page-title');
+ if(visible(fixed)){document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){n.classList.remove('tm-sticky-page-title');});return;}
+ var root=document.querySelector('.tm-content')||document.querySelector('main')||document.body;
+ var candidates=Array.prototype.slice.call(root.querySelectorAll('h1,h2'));
+ var title=candidates.find(function(n){if(!visible(n)||n.closest('[role="dialog"],[aria-modal="true"]'))return false;var s=n.closest('section');return !s||visible(s);});
+ document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){if(n!==title)n.classList.remove('tm-sticky-page-title');});
+ if(title)title.classList.add('tm-sticky-page-title');
+}
+function onTabNavigation(e){
+ if(!e.target.closest||!e.target.closest('[data-tab],[data-cashier-tab],[data-view],[onclick*="switchTab"],[onclick*="showCashierTab"]'))return;
+ requestAnimationFrame(function(){syncVisibleBars();syncStickyTitle();requestAnimationFrame(syncStickyTitle);});
+}
+function init(){document.querySelectorAll('[data-scroll-filter]').forEach(register);syncStickyTitle();document.addEventListener('click',onTabNavigation);}
+function destroy(){
+ document.removeEventListener('click',onTabNavigation);
+ roots.forEach(function(s,r){if(s.frame)cancelAnimationFrame(s.frame);r.removeEventListener('scroll',s.listener);});
+ roots.clear();bars.clear();document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){n.classList.remove('tm-sticky-page-title');});
+}
+window.MertaniFilterToolbar={register:register,init:init,destroy:destroy,syncStickyTitle:syncStickyTitle,version:3};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
