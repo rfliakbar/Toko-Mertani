@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-var VERSION=5;
+var VERSION=6;
 if (window.MertaniFilterToolbar && window.MertaniFilterToolbar.version >= VERSION) return;
 var COLLAPSE_AFTER=100, REVEAL_DELTA=8, TOP_RESET=20, COOLDOWN=250;
 var MOBILE_QUERY='(max-width: 767px)', mobileMedia=window.matchMedia?window.matchMedia(MOBILE_QUERY):null;
@@ -19,13 +19,25 @@ function scrollY(root){return root===window?(window.scrollY||window.pageYOffset|
 function setExpanded(bar,expanded){
  if(!bar)return;
  var collapsed=bar.classList.contains('tm-filter-collapsed');
- if(collapsed===!expanded)return;
+ if(collapsed===!expanded){
+  if(isMobile()&&!expanded)bar.classList.remove('tm-filter-expanding');
+  return;
+ }
  /* Mobile path: class-only compositor animation. No geometry reads/writes. */
  if(isMobile()){
   bar.hidden=false;
   bar.classList.add('tm-filter-animating');
-  if(expanded){bar.inert=false;bar.removeAttribute('aria-hidden');bar.classList.remove('tm-filter-collapsed');}
-  else{bar.inert=true;bar.setAttribute('aria-hidden','true');bar.classList.add('tm-filter-collapsed');}
+  if(expanded){
+   bar.inert=false;bar.removeAttribute('aria-hidden');
+   bar.classList.add('tm-filter-expanding');
+   requestAnimationFrame(function(){
+    if(!bar.isConnected||!bar.classList.contains('tm-filter-expanding'))return;
+    bar.classList.remove('tm-filter-expanding','tm-filter-collapsed');
+   });
+  }else{
+   bar.classList.remove('tm-filter-expanding');
+   bar.inert=true;bar.setAttribute('aria-hidden','true');bar.classList.add('tm-filter-collapsed');
+  }
   return;
  }
  /* Desktop retains the measured-height behavior. */
