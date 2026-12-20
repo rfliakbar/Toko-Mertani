@@ -1521,10 +1521,10 @@ export class AuthStore extends DurableObject {
       );
     } catch (error) {
       const message = String((error && error.message) || "");
-      if (/UNIQUE constraint failed: customers\\.email/.test(message)) {
+      if (/UNIQUE constraint failed: customers\.email/.test(message)) {
         return { ok: false, error: "Email sudah digunakan akun lain." };
       }
-      if (/UNIQUE constraint failed: customers\\.phone_key/.test(message)) {
+      if (/UNIQUE constraint failed: customers\.phone_key/.test(message)) {
         return { ok: false, error: "Nomor telepon sudah digunakan akun lain." };
       }
       throw error;
