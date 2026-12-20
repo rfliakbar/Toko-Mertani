@@ -1791,9 +1791,19 @@ export class AuthStore extends DurableObject {
     if (row) {
       try {
         const parsed = JSON.parse(row.data);
-        const products = (Array.isArray(parsed) ? parsed : []).map((product) => ({
-          ...product, ...normalizeWeatherProductFields(product, product),
-        }));
+        const storedProducts = (Array.isArray(parsed) ? parsed : []);
+        const isSeedProduct = (p) => /^PRD-20(?:0[1-9]|[1-7]\d|80)$/.test(String(p && p.id || ''));
+        const products = storedProducts
+          .filter((product) => !isSeedProduct(product))
+          .map((product) => ({ ...product, ...normalizeWeatherProductFields(product, product) }));
+        if (products.length !== storedProducts.length) {
+          const now = Date.now();
+          this.ctx.storage.sql.exec(
+            "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
+            JSON.stringify(products), now,
+          );
+          return { products, updatedAt: now };
+        }
         return { products, updatedAt: row.updated_at };
       } catch {
         return { products: [], updatedAt: row.updated_at };
