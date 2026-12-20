@@ -120,7 +120,7 @@
     else $('page-subtitle').setAttribute('hidden', '');
     $('breadcrumb-current').textContent = meta[0];
     if (window.innerWidth < 1024) $('sidebar').classList.add('-translate-x-full');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (!options.skipRoute) syncRoute();
     render();
     if (view === 'pengaturan') checkIntegrationStatus();
