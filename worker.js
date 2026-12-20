@@ -1841,9 +1841,32 @@ export class AuthStore extends DurableObject {
       // Only refresh seeded demo products. Never touch manually managed products.
       if (product.isDemo !== true) return product;
       const image = demoProductImage(product.name);
-      if (product.image === image) return product;
+      const match = String(product.id || "").match(/^DEMO-PRD-(\\d{3})$/);
+      const number = match ? Number(match[1]) : 0;
+      // Restore the original demo promo set if its promo metadata was lost.
+      // Promo products are the first three items in categories 3, 6, 7, and 8.
+      const promoIds = new Set([21, 22, 23, 51, 52, 53, 61, 62, 63, 71, 72, 73]);
+      let promoFields = {};
+      if (promoIds.has(number)) {
+        const originalPrice = Number(product.originalPrice) > Number(product.price)
+          ? Number(product.originalPrice)
+          : Number(product.price);
+        const promoPrice = Math.round(originalPrice * 0.9 / 100) * 100;
+        promoFields = {
+          price: promoPrice,
+          originalPrice,
+          discountLabel: "Promo MERTANI",
+          isPromo: true
+        };
+      }
+      const needsPromoRepair = promoIds.has(number) && (
+        product.isPromo !== true ||
+        !(Number(product.originalPrice) > Number(product.price)) ||
+        !product.discountLabel
+      );
+      if (product.image === image && !needsPromoRepair) return product;
       changed = true;
-      return { ...product, image };
+      return { ...product, image, ...promoFields };
     });
     if (!changed) return catalog;
     const result = await this.setCatalog(products);
