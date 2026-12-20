@@ -1021,22 +1021,8 @@ posChannel.postMessage({
          * 1. INITIAL MOCK DATA (PRODUK PERTANIAN)
          * Menyimpan data master produk, harga, foto, stok gudang, serta kapasitas & display rak.
          */
-        // Fallback awal sebelum katalog server termuat: turunan SEED_PRODUCTS (100 item, 20 per kategori)
-        // dari /page/shop/store.js agar gudang tidak memelihara daftar produk duplikat.
-        let products = (window.AgriShop ? AgriShop.SEED_PRODUCTS : []).map((p, i) => ({
-            id: p.id,
-            sku: p.sku,
-            name: p.name,
-            price: p.price,
-            image: p.image,
-            warehouseStock: Math.max(4, Math.round((p.stock || 20) * 1.6)),
-            shelfMax: 20,
-            shelfMin: 5,
-            shelfCurrent: 3 + ((i * 7) % 16),
-            rackCategory: '',
-            rackMinStock: 0,
-            updatedAt: new Date().toISOString()
-        }));
+        // Katalog awal kosong; produk hanya dimuat dari server (GET /api/catalog).
+        let products = [];
 
         // Penyimpanan utama produk di perangkat (agar hasil tambah/ubah/hapus tetap tersimpan)
         const PRODUCTS_STORAGE_KEY = 'agristock_products_v2';
@@ -1109,14 +1095,8 @@ posChannel.postMessage({
         }
 
         function restoreProducts() {
-            try {
-                const raw = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-                if (!raw) return;
-                const saved = JSON.parse(raw);
-                if (Array.isArray(saved)) products = saved.map(withWeatherDefaults);
-            } catch (e) {
-                console.warn('Gagal memuat master produk tersimpan:', e);
-            }
+            // Salinan produk lokal lama dibuang; server adalah satu-satunya sumber katalog.
+            try { localStorage.removeItem(PRODUCTS_STORAGE_KEY); } catch (e) { /* abaikan */ }
         }
 
         let activityLogs = [
@@ -1204,7 +1184,13 @@ posChannel.postMessage({
                 const res = await fetch('/api/catalog', { credentials: 'same-origin' });
                 if (!res.ok) return;
                 const data = await res.json();
-                if (!Array.isArray(data.products) || !data.products.length) return;
+                if (!Array.isArray(data.products)) return;
+                if (!data.products.length) {
+                    products = [];
+                    try { localStorage.removeItem(PRODUCTS_STORAGE_KEY); } catch (e) { /* abaikan */ }
+                    refreshAllViews();
+                    return;
+                }
                 const byId = new Map(products.map(p => [p.id, p]));
                 products = data.products.map(p => {
                     const old = byId.get(p.id);
