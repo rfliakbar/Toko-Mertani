@@ -2234,6 +2234,27 @@
     </script>
     <script>
     (function () {
+        // Logout harus selalu aktif meskipun pemeriksaan sesi /api/auth/me gagal.
+        var logoutButton = document.getElementById('sidebar-logout');
+        if (logoutButton) {
+            logoutButton.addEventListener('click', function () {
+                logoutButton.disabled = true;
+                logoutButton.setAttribute('aria-busy', 'true');
+                fetch('/api/auth/logout', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }).catch(function (error) {
+                    console.error('Logout POS gagal:', error);
+                }).finally(function () {
+                    // Endpoint logout menghapus cookie; navigasi tetap dilakukan
+                    // agar pengguna tidak tertahan di halaman saat jaringan bermasalah.
+                    location.replace('/login/');
+                });
+            });
+        }
+
+        var sessionNotice = null;
         fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
             .then(function (r) {
                 if (!r.ok) {
@@ -2265,11 +2286,6 @@
                     }
                 } catch (e) { /* localStorage bisa diblokir */ }
 
-                document.getElementById('sidebar-logout').onclick = function () {
-                    fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
-                        .then(function () { location.replace('/login/'); })
-                        .catch(function () { location.replace('/login/'); });
-                };
             })
             .catch(function (error) {
                 // Redirect ulang hanya untuk sesi yang ditolak (401), bukan error jaringan/5xx.
@@ -2278,7 +2294,9 @@
                     return;
                 }
                 console.error('Validasi sesi POS gagal:', error);
+                if (sessionNotice) return;
                 var notice = document.createElement('div');
+                sessionNotice = notice;
                 notice.setAttribute('role', 'alert');
                 notice.style.cssText = 'position:fixed;z-index:99999;top:12px;left:12px;right:12px;padding:12px 16px;border-radius:10px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font:600 14px system-ui;box-shadow:0 4px 20px #0002';
                 notice.textContent = 'Sesi belum berhasil diverifikasi. Periksa koneksi lalu muat ulang. Jika tetap gagal, buka login dan masuk kembali.';
