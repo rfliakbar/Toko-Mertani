@@ -2252,17 +2252,9 @@
             logoutButton.addEventListener('click', function () {
                 logoutButton.disabled = true;
                 logoutButton.setAttribute('aria-busy', 'true');
-                fetch('/api/auth/logout', {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    cache: 'no-store'
-                }).catch(function (error) {
-                    console.error('Logout POS gagal:', error);
-                }).finally(function () {
-                    // Endpoint logout menghapus cookie; navigasi tetap dilakukan
-                    // agar pengguna tidak tertahan di halaman saat jaringan bermasalah.
-                    location.replace('/login/');
-                });
+                // Logout diproses Worker agar sesi server dan cookie dihapus
+                // sebelum browser diarahkan kembali ke halaman login.
+                location.replace('/logout');
             });
         }
 
