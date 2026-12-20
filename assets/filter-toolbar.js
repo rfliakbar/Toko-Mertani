@@ -50,7 +50,8 @@ function syncVisibleBars(){
  bars.forEach(function(bar){if(!bar.isConnected||!visible(bar))return;var y=scrollY(getScrollRoot(bar));if(y<=TOP_RESET)setExpanded(bar,true);else if(y>COLLAPSE_AFTER)setExpanded(bar,false);});
 }
 function syncStickyTitle(){
- var fixed=document.getElementById('page-title')||document.querySelector('.tm-topbar h1')||document.getElementById('gudang-page-title');
+ var fixed=document.getElementById('page-title');
+ if(!visible(fixed))fixed=Array.prototype.slice.call(document.querySelectorAll('.tm-topbar h1')).find(visible)||document.getElementById('gudang-page-title');
  if(visible(fixed)){document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){n.classList.remove('tm-sticky-page-title');});return;}
  var root=document.querySelector('.tm-content')||document.querySelector('main')||document.body;
  var candidates=Array.prototype.slice.call(root.querySelectorAll('h1,h2'));
