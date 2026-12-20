@@ -697,3 +697,6 @@
     transform: none;
   }
 }
+.tm-filter-ready[hidden] {
+  display: none !important;
+}
