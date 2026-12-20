@@ -1075,9 +1075,18 @@ posChannel.postMessage({
         }
         function weatherEffectiveMin(p) {
             const manual = weatherManualOverride(p);
-            if (manual !== null) return Math.min(manual, Number(p.shelfMax) > 0 ? Number(p.shelfMax) : manual);
             const v = Number(p?.effectiveMinStock ?? p?.effective_min_stock ?? p?.shelfMin);
-            let eff = Number.isFinite(v) && v > 0 ? Math.floor(v) : weatherBaseMin(p);
+            let eff = manual !== null
+                ? manual
+                : (Number.isFinite(v) && v > 0 ? Math.floor(v) : weatherBaseMin(p));
+
+            // Produk demo terpilih selalu memakai batas minimal 3 unit agar
+            // simulasi notifikasi isi ulang rak tetap muncul meski backend
+            // mengirim nilai minimum 0 atau override lama.
+            if (DEMO_LOW_SHELF_IDS.has(String(p?.id))) {
+                eff = Math.max(eff, 3);
+            }
+
             if (Number(p.shelfMax) > 0) eff = Math.min(eff, Number(p.shelfMax));
             return eff;
         }
