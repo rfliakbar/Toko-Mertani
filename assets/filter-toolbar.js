@@ -17,6 +17,11 @@
       if (/(auto|scroll|overlay)/.test(style.overflowY)) return parent;
       parent = parent.parentElement;
     }
+    var contentScroller = document.querySelector('.tm-content');
+    if (contentScroller) {
+      var contentStyle = window.getComputedStyle(contentScroller);
+      if (/(auto|scroll|overlay)/.test(contentStyle.overflowY)) return contentScroller;
+    }
     return window;
   }
 
