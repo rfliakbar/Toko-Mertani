@@ -239,7 +239,7 @@
                         <i data-lucide="images" class="w-4 h-4"></i>
                         <span data-shell-label>Pengaturan Poster</span>
                     </button>
-                    <a id="owner-customer-reports" href="/page/erp/support.html" class="hidden sidebar-link" aria-label="Laporan Customer">
+                    <a id="owner-customer-reports" href="/page/erp/support.html" class="hidden sidebar-link" aria-label="Laporan Customer" title="Buka laporan dan tanggapan pelanggan" onclick="closeSidebar()">
                         <i data-lucide="message-square-text" class="w-4 h-4"></i>
                         <span data-shell-label>Laporan Customer</span>
                     </a>
@@ -2271,7 +2271,7 @@
                 var erpReturn = document.getElementById('owner-erp-return');
                 if (erpReturn && user.role === 'owner') erpReturn.classList.remove('hidden');
                 var customerReports = document.getElementById('owner-customer-reports');
-                if (customerReports && (user.role === 'owner' || user.role === 'cashier')) customerReports.classList.remove('hidden');
+                if (customerReports) {\n                    var reportRole = String(user.role || '').toLowerCase();\n                    var reportRoleLabel = String(user.role_label || '').toLowerCase();\n                    if (reportRole === 'owner' || reportRole === 'cashier' || reportRoleLabel === 'pemilik' || reportRoleLabel === 'kasir') {\n                        customerReports.classList.remove('hidden');\n                        customerReports.setAttribute('aria-hidden', 'false');\n                    } else {\n                        customerReports.classList.add('hidden');\n                        customerReports.setAttribute('aria-hidden', 'true');\n                    }\n                }
 
                 document.getElementById('greeting-name').textContent = name;
                 document.getElementById('sidebar-user-name').textContent = name;
