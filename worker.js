@@ -728,7 +728,7 @@ function publicProduct(row, catalogUpdatedAt) {
 /* Durable Object — satu penyimpanan tetap untuk seluruh akun          */
 /* ------------------------------------------------------------------ */
 
-export class AuthStore {
+class D1Store {
   constructor(env) {
     this.env = env;
     this.db = env.DB;
@@ -737,17 +737,17 @@ export class AuthStore {
 
   async _ensureInit() {
     if (!this._initPromise) {
-      this._initPromise = AuthStore._sharedInitPromise || this._init();
-      AuthStore._sharedInitPromise = this._initPromise;
+      this._initPromise = D1Store._sharedInitPromise || this._init();
+      D1Store._sharedInitPromise = this._initPromise;
     }
     return this._initPromise;
   }
 
   async _locked(fn) {
-    const prev = AuthStore._lockTail || Promise.resolve();
+    const prev = D1Store._lockTail || Promise.resolve();
     let release;
     const cur = new Promise((resolve) => { release = resolve; });
-    AuthStore._lockTail = prev.then(() => cur);
+    D1Store._lockTail = prev.then(() => cur);
     await prev;
     try {
       return await fn();
@@ -4315,7 +4315,7 @@ function safeJsonArray(value) {
 /* ------------------------------------------------------------------ */
 
 function authStub(env) {
-  return new AuthStore(env);
+  return new D1Store(env);
 }
 
 function effectiveStaffUser(user) {
