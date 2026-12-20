@@ -92,9 +92,11 @@
             </div>
             <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Masuk</button>
           </form>
-          <div class="alert alert-info" style="margin-top:14px;font-size:13px;">
-            <strong>Lupa password?</strong><br>
-            Pemulihan password otomatis belum tersedia karena belum ada metode verifikasi identitas yang terintegrasi. Untuk bantuan, hubungi TOKO MERTANI melalui kontak resmi <strong>085259415631</strong>. Jangan berikan password Anda kepada siapa pun.
+          <div style="margin-top:10px;">
+            <button type="button" id="forgotPasswordToggle" class="btn btn-ghost btn-sm" aria-expanded="false" aria-controls="forgotPasswordInfo" style="min-height:30px;padding:5px 10px;font-size:12px;border-radius:999px;">Lupa Password?</button>
+            <div id="forgotPasswordInfo" class="alert alert-info hide" role="status" style="margin-top:8px;font-size:12px;">
+              Pemulihan password melalui email belum tersedia. Untuk bantuan, hubungi TOKO MERTANI melalui kontak resmi <strong>085259415631</strong>. Jangan berikan password Anda kepada siapa pun.
+            </div>
           </div>
         </section>
 
@@ -445,6 +447,15 @@
 
     document.addEventListener('DOMContentLoaded', function () {
       M.initShared();
+      var forgotToggle = document.getElementById('forgotPasswordToggle');
+      var forgotInfo = document.getElementById('forgotPasswordInfo');
+      if (forgotToggle && forgotInfo) {
+        forgotToggle.addEventListener('click', function () {
+          var expanded = forgotToggle.getAttribute('aria-expanded') === 'true';
+          forgotToggle.setAttribute('aria-expanded', String(!expanded));
+          forgotInfo.classList.toggle('hide', expanded);
+        });
+      }
       var count = M.cartCount();
       var cartNotice = document.getElementById('cartNotice');
       if (count) {
