@@ -1906,7 +1906,17 @@ export class AuthStore extends DurableObject {
         // Refresh only the image of previously seeded demo products; preserve
         // any edits made to their names, prices, stock, and other fields.
         return refreshedDemo && product.isDemo === true
-          ? { ...product, image: refreshedDemo.image }
+          ? {
+              ...product,
+              image: refreshedDemo.image,
+              rackCategory: product.rackCategory || refreshedDemo.rackCategory,
+              rackMinStock: product.rackMinStock ?? refreshedDemo.rackMinStock,
+              shelfMin: product.shelfMin ?? refreshedDemo.shelfMin,
+              baseMinStock: product.baseMinStock ?? refreshedDemo.baseMinStock,
+              effectiveMinStock: product.effectiveMinStock ?? refreshedDemo.effectiveMinStock,
+              rackCapacity: product.rackCapacity ?? refreshedDemo.rackCapacity,
+              shelfMax: product.shelfMax ?? refreshedDemo.shelfMax
+            }
           : product;
       }),
       ...demoProducts.filter((product) => !existingIds.has(product.id))
