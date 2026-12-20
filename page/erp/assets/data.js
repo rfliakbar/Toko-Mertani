@@ -148,7 +148,22 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === SCHEMA_VERSION && Array.isArray(parsed.sales)) {
-          db = parsed;
+          const isSeedProduct = (p) => /^PRD-20(?:0[1-9]|[1-7]\d|80)$/.test(String(p && p.id || ''));
+          const clean = {
+            ...parsed,
+            products: (parsed.products || []).filter((p) => !isSeedProduct(p)),
+            sales: parsed.sales.filter((s) => !/^SLS-\d+$/.test(String(s && s.id || ''))),
+            purchases: (parsed.purchases || []).filter((p) => !/^PO-\d+$/.test(String(p && p.id || ''))),
+            expenses: (parsed.expenses || []).filter((p) => !/^EXP-\d+$/.test(String(p && p.id || ''))),
+            stockMoves: (parsed.stockMoves || []).filter((p) => !/^SM-\d+$/.test(String(p && p.id || '')))
+          };
+          const changed = clean.products.length !== (parsed.products || []).length ||
+            clean.sales.length !== parsed.sales.length ||
+            clean.purchases.length !== (parsed.purchases || []).length ||
+            clean.expenses.length !== (parsed.expenses || []).length ||
+            clean.stockMoves.length !== (parsed.stockMoves || []).length;
+          db = clean;
+          if (changed) save();
           syncExternalSources();
           return db;
         }
