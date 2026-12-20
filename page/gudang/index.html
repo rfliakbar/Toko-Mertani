@@ -1042,11 +1042,15 @@ posChannel.postMessage({
             } catch (error) { console.warn('Status display rak belum tersimpan:', error); }
         }
         function initialShelfDisplay(product, stock) {
+            // Demo tertentu sengaja dibuat menipis agar notifikasi replenishment
+            // langsung terlihat saat demo, tanpa dipengaruhi cache browser lama.
+            if (DEMO_LOW_SHELF_IDS.has(String(product.id))) {
+                return Math.min(stock, 1 + (Number(String(product.id).slice(-3)) % 2));
+            }
             const saved = readShelfDisplayState();
             if (Object.prototype.hasOwnProperty.call(saved, String(product.id))) {
                 return Math.min(stock, Math.max(0, Number(saved[String(product.id)]) || 0));
             }
-            if (DEMO_LOW_SHELF_IDS.has(String(product.id))) return Math.min(stock, 1 + (Number(String(product.id).slice(-3)) % 2));
             return Math.min(stock, 10);
         }
 
@@ -1223,7 +1227,9 @@ posChannel.postMessage({
                         ...p,
                         category: p.category || (old && old.category) || '',
                         shelfMax: (old && old.shelfMax) || p.rackCapacity || p.shelfMax || 20,
-                        shelfCurrent: old ? Math.min(Number(old.shelfCurrent) || 0, stock) : initialShelfDisplay(p, stock),
+                        shelfCurrent: DEMO_LOW_SHELF_IDS.has(String(p.id))
+                            ? initialShelfDisplay(p, stock)
+                            : (old ? Math.min(Number(old.shelfCurrent) || 0, stock) : initialShelfDisplay(p, stock)),
                         warehouseStock: stock,
                         rackCategory: old ? (old.rackCategory || '') : (p.rackCategory || ''),
                         rackMinStock: old ? (Number(old.rackMinStock) || 0) : (Number(p.rackMinStock) || 0)
