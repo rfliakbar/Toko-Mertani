@@ -55,8 +55,14 @@ function syncStickyTitle(){
  var root=document.querySelector('.tm-content')||document.querySelector('main')||document.body;
  var candidates=Array.prototype.slice.call(root.querySelectorAll('h1,h2'));
  var title=candidates.find(function(n){if(!visible(n)||n.closest('[role="dialog"],[aria-modal="true"]'))return false;var s=n.closest('section');return !s||visible(s);});
- document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){if(n!==title)n.classList.remove('tm-sticky-page-title');});
- if(title)title.classList.add('tm-sticky-page-title');
+ var stickyNode=title;
+ if(title&&title.parentElement){
+  var wrapper=title.parentElement;
+  if(wrapper.parentElement&&getComputedStyle(wrapper.parentElement).display==='flex')stickyNode=wrapper.parentElement;
+  else if(getComputedStyle(wrapper).display==='flex')stickyNode=wrapper;
+ }
+ document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){if(n!==stickyNode)n.classList.remove('tm-sticky-page-title');});
+ if(stickyNode)stickyNode.classList.add('tm-sticky-page-title');
 }
 function onTabNavigation(e){
  if(!e.target.closest||!e.target.closest('[data-tab],[data-cashier-tab],[data-view],[onclick*="switchTab"],[onclick*="showCashierTab"]'))return;
