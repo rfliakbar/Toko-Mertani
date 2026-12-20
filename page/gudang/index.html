@@ -1026,6 +1026,29 @@ posChannel.postMessage({
 
         // Penyimpanan utama produk di perangkat (agar hasil tambah/ubah/hapus tetap tersimpan)
         const PRODUCTS_STORAGE_KEY = 'agristock_products_v2';
+        const SHELF_DISPLAY_STORAGE_KEY = 'agristock_shelf_display_v1';
+        const DEMO_LOW_SHELF_IDS = new Set(['DEMO-PRD-001','DEMO-PRD-004','DEMO-PRD-011','DEMO-PRD-021','DEMO-PRD-031','DEMO-PRD-041','DEMO-PRD-051','DEMO-PRD-061']);
+
+        function readShelfDisplayState() {
+            try {
+                const value = JSON.parse(localStorage.getItem(SHELF_DISPLAY_STORAGE_KEY) || '{}');
+                return value && typeof value === 'object' ? value : {};
+            } catch (_) { return {}; }
+        }
+        function persistShelfDisplayState() {
+            try {
+                const state = Object.fromEntries(products.map(product => [String(product.id), Math.max(0, Number(product.shelfCurrent) || 0)]));
+                localStorage.setItem(SHELF_DISPLAY_STORAGE_KEY, JSON.stringify(state));
+            } catch (error) { console.warn('Status display rak belum tersimpan:', error); }
+        }
+        function initialShelfDisplay(product, stock) {
+            const saved = readShelfDisplayState();
+            if (Object.prototype.hasOwnProperty.call(saved, String(product.id))) {
+                return Math.min(stock, Math.max(0, Number(saved[String(product.id)]) || 0));
+            }
+            if (DEMO_LOW_SHELF_IDS.has(String(product.id))) return Math.min(stock, 1 + (Number(String(product.id).slice(-3)) % 2));
+            return Math.min(stock, 10);
+        }
 
         const PRODUCT_CATEGORIES = ['Produk Pertanian','Pupuk','Benih dan Bibit','Peralatan Pertanian','Perlengkapan Pertanian','Produk Peternakan','Produk Perikanan','Produk Hewan Peliharaan'];
         function productCategoryLabel(p) {
@@ -1200,7 +1223,7 @@ posChannel.postMessage({
                         ...p,
                         category: p.category || (old && old.category) || '',
                         shelfMax: (old && old.shelfMax) || p.rackCapacity || p.shelfMax || 20,
-                        shelfCurrent: old ? Math.min(Number(old.shelfCurrent) || 0, stock) : Math.min(stock, 10),
+                        shelfCurrent: old ? Math.min(Number(old.shelfCurrent) || 0, stock) : initialShelfDisplay(p, stock),
                         warehouseStock: stock,
                         rackCategory: old ? (old.rackCategory || '') : (p.rackCategory || ''),
                         rackMinStock: old ? (Number(old.rackMinStock) || 0) : (Number(p.rackMinStock) || 0)
@@ -1299,6 +1322,7 @@ posChannel.postMessage({
             // 2. Kurangi Stok Display Rak (real-time)
             const prevShelf = product.shelfCurrent;
             product.shelfCurrent = Math.max(0, product.shelfCurrent - soldQty);
+            persistShelfDisplayState();
             product.updatedAt = new Date().toISOString();
 
             addLog('pos', `Kasir menjual ${soldQty}x "${product.name}". Gudang: ${prevWarehouse}→${product.warehouseStock}, Rak: ${prevShelf}→${product.shelfCurrent}.`);
@@ -1734,6 +1758,7 @@ posChannel.postMessage({
                 showToast(`Stok gudang disesuaikan menjadi ${qty} unit (selisih ${difference >= 0 ? '+' : ''}${difference} unit).`, 'success');
             }
 
+            persistShelfDisplayState();
             currentEditingProduct.updatedAt = new Date().toISOString();
             pushCatalogToBackend(products.map(p => ({ ...p, availableStock: p.warehouseStock, active: true })));
             persistProducts();
@@ -2250,6 +2275,7 @@ posChannel.postMessage({
 
             p.warehouseStock -= take;
             p.shelfCurrent += take;
+            persistShelfDisplayState();
             p.updatedAt = new Date().toISOString();
 
             addLog('refill', `Konfirmasi isi ulang rak "${p.name}" (+${take} unit). Rak kini penuh (${p.shelfCurrent}/${p.shelfMax}), sisa gudang ${p.warehouseStock} unit.`);
