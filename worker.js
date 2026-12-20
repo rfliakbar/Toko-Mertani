@@ -984,6 +984,13 @@ export class AuthStore extends DurableObject {
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)");
       this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)");
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS customer_password_attempts (
+          customer_id TEXT NOT NULL,
+          attempted_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_customer_password_attempts ON customer_password_attempts(customer_id, attempted_at)");
       // Migrasi additive untuk database yang sudah berisi pesanan lama.
       for (const sql of [
         "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'belum_dibayar'",
@@ -1537,9 +1544,20 @@ export class AuthStore extends DurableObject {
     const id = String(customerId || "");
     const row = this.ctx.storage.sql.exec("SELECT * FROM customers WHERE id = ? AND active = 1 LIMIT 1", id).toArray()[0];
     if (!row) return { ok: false, error: "Akun pelanggan tidak ditemukan." };
+    const now = Date.now();
+    this.ctx.storage.sql.exec("DELETE FROM customer_password_attempts WHERE attempted_at < ?", now - 15 * 60 * 1000);
+    const recentAttempts = this.ctx.storage.sql.exec(
+      "SELECT COUNT(*) AS total FROM customer_password_attempts WHERE customer_id = ? AND attempted_at >= ?",
+      id, now - 15 * 60 * 1000
+    ).toArray()[0];
+    if (Number(recentAttempts && recentAttempts.total) >= 5) {
+      return { ok: false, error: "Terlalu banyak percobaan. Coba kembali setelah 15 menit." };
+    }
     if (typeof oldPassword !== "string" || !oldPassword || !(await verifyPassword(oldPassword, row.password_hash))) {
+      this.ctx.storage.sql.exec("INSERT INTO customer_password_attempts (customer_id, attempted_at) VALUES (?, ?)", id, now);
       return { ok: false, error: "Password lama tidak sesuai." };
     }
+    this.ctx.storage.sql.exec("DELETE FROM customer_password_attempts WHERE customer_id = ?", id);
     if (!isStrongPassword(newPassword)) {
       return { ok: false, error: "Password baru minimal 8 karakter dan harus memuat huruf besar, huruf kecil, angka, serta simbol." };
     }
@@ -1584,6 +1602,15 @@ export class AuthStore extends DurableObject {
           data.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
         return { ok: false, error: "Lampiran harus berupa JPG, PNG, atau WebP maksimal 2 MB." };
       }
+      let bytes;
+      try { bytes = base64ToBytes(data); } catch { return { ok: false, error: "Isi lampiran tidak valid." }; }
+      if (bytes.length > 2 * 1024 * 1024) return { ok: false, error: "Ukuran lampiran maksimal 2 MB." };
+      const signatureOk = mime === "image/jpeg"
+        ? bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+        : mime === "image/png"
+          ? bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
+          : bytes.length > 12 && String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+      if (!signatureOk) return { ok: false, error: "Isi file tidak sesuai dengan tipe gambar." };
       attachmentData = data;
       attachmentMime = mime;
       attachmentName = name || "lampiran";
