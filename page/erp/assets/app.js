@@ -2069,14 +2069,17 @@
       });
     };
 
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pagehide', () => {
-      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-    }, { once: true });
-
     const syncMotionPreference = (event) => {
       document.documentElement.classList.toggle('reduce-filter-motion', event.matches);
     };
+    const cleanup = () => {
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+      window.removeEventListener('scroll', onScroll);
+      reducedMotion.removeEventListener?.('change', syncMotionPreference);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', cleanup, { once: true });
     syncMotionPreference(reducedMotion);
     reducedMotion.addEventListener?.('change', syncMotionPreference);
   }
