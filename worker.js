@@ -1835,6 +1835,22 @@ export class AuthStore extends DurableObject {
   }
 
 
+  async refreshDemoProductImages() {
+    const catalog = await this.getCatalog();
+    let changed = false;
+    const products = catalog.products.map((product) => {
+      // Only refresh seeded demo products. Never touch manually managed products.
+      if (product.isDemo !== true) return product;
+      const image = demoProductImage(product.name);
+      if (product.image === image) return product;
+      changed = true;
+      return { ...product, image };
+    });
+    if (!changed) return catalog;
+    const result = await this.setCatalog(products);
+    return result.ok ? { products: result.products, updatedAt: Date.now() } : catalog;
+  }
+
   async seedDemoData() {
     const categories = [
       { name: "Produk Pertanian", image: "/toko/assets/categories/pestisida.jpg", products: [
@@ -4995,11 +5011,13 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/catalog" && method === "GET") {
-    const catalog = await store.getCatalog();
+    // Keep storefront demo images current without requiring an owner login.
+    // The refresh is limited to products explicitly marked isDemo.
+    const catalog = await store.refreshDemoProductImages();
     return json({
       products: catalog.products.map((product) => publicProduct(product, catalog.updatedAt)),
       updatedAt: catalog.updatedAt,
-    });
+    }, 200, { "Cache-Control": "no-store" });
   }
 
   if (path === "/api/weather/status" && method === "GET") {
