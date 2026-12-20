@@ -33,6 +33,14 @@
       const data = JSON.parse(raw);
       if (!data || !Array.isArray(data.products)) throw new Error('invalid');
       if (!Array.isArray(data.orders)) data.orders = [];
+      const isSeedProduct = (p) => /^PRD-20(?:0[1-9]|[1-7]\d|80)$/.test(String(p && p.id || ''));
+      const cleanProducts = data.products.filter((p) => !isSeedProduct(p));
+      const cleanOrders = data.orders.filter((o) => !/^ord_seed_\d+$/.test(String(o && o.id || '')));
+      if (cleanProducts.length !== data.products.length || cleanOrders.length !== data.orders.length) {
+        data.products = cleanProducts;
+        data.orders = cleanOrders;
+        save(data);
+      }
       if (!data.counter) data.counter = data.orders.length + 1;
       return data;
     } catch (e) {
