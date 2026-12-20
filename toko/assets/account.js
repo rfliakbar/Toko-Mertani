@@ -112,6 +112,7 @@
       (ticket.order_code ? ' · Pesanan ' + esc(ticket.order_code) : '') + '</p>' +
       '<p style="white-space:pre-wrap;">' + esc(ticket.description) + '</p>' +
       (ticket.rejection_reason ? '<p class="alert alert-error">Alasan: ' + esc(ticket.rejection_reason) + '</p>' : '') +
+      (ticket.attachment_mime ? '<p><a target="_blank" rel="noopener" href="/api/customer/tickets/' + encodeURIComponent(ticket.id) + '/attachment">Lihat lampiran (' + esc(ticket.attachment_name) + ')</a></p>' : '') +
       '<div style="border-top:1px solid var(--line);padding-top:12px;margin-top:12px;"><strong>Riwayat komunikasi</strong>' +
       messages.map(function (m) {
         return '<div style="padding:10px 0;border-bottom:1px solid var(--line);"><small class="hint">' +
