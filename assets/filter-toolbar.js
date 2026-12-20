@@ -7,10 +7,8 @@
   var REVEAL_DELTA = 8;
   var TOP_RESET = 20;
   var COOLDOWN = 250;
-  var DURATION = 200;
   var bars = new Set();
   var roots = new Map();
-  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function getScrollRoot(element) {
     var parent = element.parentElement;
