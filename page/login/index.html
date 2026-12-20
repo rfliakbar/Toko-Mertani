@@ -440,7 +440,7 @@
         { pattern: /^\/page\/erp\/support\.html$/, roles: ['owner', 'cashier'] },
         { pattern: /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/, roles: ['owner'] },
         { pattern: /^\/(?:page\/)?kasir(?:\/|$)/, roles: ['owner', 'cashier', 'warehouse'] },
-        { pattern: /^\/(?:page\/)?gudang(?:\/|$)/, roles: ['owner', 'warehouse'] }
+        { pattern: /^\/(?:page\/)?gudang(?:\/|$)/, roles: ['owner', 'cashier', 'warehouse'] }
       ];
       const rule = rules.find((item) => item.pattern.test(target.pathname));
       if (!rule) return null;
@@ -462,8 +462,7 @@
   function canOpenTarget(user, target) {
     if (!user || !target) return false;
     const role = user.role === 'admin' ? 'owner' : user.role;
-    if (target.roles.includes(role)) return true;
-    return role === 'warehouse' && target.roles.includes('cashier');
+    return target.roles.includes(role);
   }
 
   // Selalu validasi sesi ke Worker, termasuk saat tidak ada parameter next.
