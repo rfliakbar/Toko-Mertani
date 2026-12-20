@@ -32,6 +32,8 @@
     if (!bar || bar.classList.contains('tm-filter-collapsed') === !expanded) return;
     if (expanded) {
       bar.classList.remove('tm-filter-collapsed');
+      bar.inert = false;
+      bar.removeAttribute('aria-hidden');
       var targetHeight = bar.scrollHeight;
       if (!targetHeight) {
         bar.style.height = '';
@@ -47,12 +49,16 @@
       var currentHeight = bar.getBoundingClientRect().height;
       if (currentHeight <= 0) {
         bar.classList.add('tm-filter-collapsed');
+        bar.inert = true;
+        bar.setAttribute('aria-hidden', 'true');
         bar.style.height = '0px';
         return;
       }
       bar.style.height = currentHeight + 'px';
       bar.offsetHeight;
       bar.classList.add('tm-filter-collapsed');
+      bar.inert = true;
+      bar.setAttribute('aria-hidden', 'true');
       requestAnimationFrame(function () {
         if (bar.isConnected && bar.classList.contains('tm-filter-collapsed')) {
           bar.style.height = '0px';
@@ -72,11 +78,11 @@
 
       if (currentY <= TOP_RESET) {
         state.upwardDistance = 0;
-        state.lastChange = now;
+        state.lastChange = 0;
         state.bars.forEach(function (bar) { setExpanded(bar, true); });
       } else if (delta < 0) {
         state.upwardDistance += Math.abs(delta);
-        if (state.upwardDistance >= REVEAL_DELTA && now - state.lastChange >= COOLDOWN) {
+        if (state.upwardDistance >= REVEAL_DELTA) {
           var changed = false;
           state.bars.forEach(function (bar) {
             if (bar.classList.contains('tm-filter-collapsed')) {
