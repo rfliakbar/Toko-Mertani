@@ -1893,7 +1893,8 @@ export class AuthStore extends DurableObject {
           id, sku: "DEMO-SKU-" + String(number).padStart(3, "0"), name, category: category.name,
           price, originalPrice: isPromo ? basePrice : null, discountLabel: isPromo ? "Promo MERTANI" : "",
           isPromo, isDemo: true, unit, stock: 15 + ((number * 7) % 36), weightGrams: unit === "kg" ? 1000 : 500,
-          image: productImage, active: true, rackCategory: category.name, rackMinStock: 3
+          image: productImage, active: true, rackCategory: category.name, rackMinStock: 3,
+          shelfMin: 3, baseMinStock: 3, effectiveMinStock: 3, rackCapacity: 20, shelfMax: 20
         });
         number += 1;
       }
