@@ -152,11 +152,28 @@
     return bar;
   }
 
+  function syncVisibleBars() {
+    bars.forEach(function (bar) {
+      if (!bar.isConnected || !bar.getClientRects().length) return;
+      var root = getScrollRoot(bar);
+      var y = getScrollY(root);
+      if (y <= TOP_RESET) setExpanded(bar, true);
+      else if (y > COLLAPSE_AFTER) setExpanded(bar, false);
+    });
+  }
+
+  function onTabNavigation(event) {
+    if (!event.target.closest || !event.target.closest('[data-tab], [data-cashier-tab], [data-view]')) return;
+    requestAnimationFrame(syncVisibleBars);
+  }
+
   function init() {
     document.querySelectorAll('[data-scroll-filter]').forEach(register);
+    document.addEventListener('click', onTabNavigation);
   }
 
   function destroy() {
+    document.removeEventListener('click', onTabNavigation); {
     roots.forEach(function (state, root) {
       if (state.frame) cancelAnimationFrame(state.frame);
       if (root === window) window.removeEventListener('scroll', state.listener);
