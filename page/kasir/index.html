@@ -2250,7 +2250,9 @@
                 logoutButton.setAttribute('aria-busy', 'true');
                 // Logout diproses Worker agar sesi server dan cookie dihapus
                 // sebelum browser diarahkan kembali ke halaman login.
-                fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' })\n                    .catch(function (error) { console.warn('[POS] Logout server gagal; tetap mengarahkan ke login:', error); })\n                    .finally(function () { location.replace('/login/?logged_out=1'); });
+                fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
+                    .catch(function (error) { console.warn('[POS] Logout server gagal; tetap mengarahkan ke login:', error); })
+                    .finally(function () { location.replace('/login/?logged_out=1'); });
             });
         }
 
@@ -2298,7 +2300,8 @@
                 document.getElementById('greeting-name').textContent = name;
                 document.getElementById('sidebar-user-name').textContent = name;
                 document.getElementById('sidebar-user-role').textContent = role;
-                var avatar = document.getElementById('sidebar-avatar');\n                if (avatar) avatar.textContent = name.charAt(0).toUpperCase() || 'U';
+                var avatar = document.getElementById('sidebar-avatar');
+                    if (avatar) avatar.textContent = name.charAt(0).toUpperCase() || 'U';
                 var emailEl = document.getElementById('sidebar-user-email');
                 if (emailEl) emailEl.textContent = user.email || '';
                 try {
