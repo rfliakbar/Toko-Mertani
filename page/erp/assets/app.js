@@ -1659,9 +1659,11 @@
       state.ai = result;
       renderAI(result);
       if (result.answerHtml) {
-        $('ai-answer-wrap').classList.remove('hidden');
-        $('ai-answer').innerHTML = result.answerHtml;
-        $('ai-answer-meta').textContent = '· ' + (result.mode === 'ollama' ? 'Ollama' : 'Cloud AI') + ' · ' + new Date().toLocaleTimeString('id-ID');
+        $('ai-answer-wrap')?.classList.remove('hidden');
+        const aiAnswer = $('ai-answer');
+        if (aiAnswer) aiAnswer.innerHTML = result.answerHtml;
+        const aiAnswerMeta = $('ai-answer-meta');
+        if (aiAnswerMeta) aiAnswerMeta.textContent = '· ' + (result.mode === 'ollama' ? 'Ollama' : 'Cloud AI') + ' · ' + new Date().toLocaleTimeString('id-ID');
       }
       if (result.error) {
         const box = $('ai-error');
@@ -1722,12 +1724,16 @@
   }
 
   function askAI() {
-    const q = $('ai-question').value.trim();
-    if (!q) { $('ai-question').focus(); return; }
+    const input = $('ai-question');
+    if (!input) return;
+    const q = input.value.trim();
+    if (!q) { input.focus(); return; }
     runAI(q);
-    $('ai-answer-wrap').classList.remove('hidden');
-    $('ai-answer').innerHTML = '<span class="text-slate-500">Menyusun jawaban…</span>';
-    $('ai-answer-meta').textContent = '· memproses';
+    $('ai-answer-wrap')?.classList.remove('hidden');
+    const aiAnswer = $('ai-answer');
+    if (aiAnswer) aiAnswer.innerHTML = '<span class="text-slate-500">Menyusun jawaban…</span>';
+    const aiAnswerMeta = $('ai-answer-meta');
+    if (aiAnswerMeta) aiAnswerMeta.textContent = '· memproses';
   }
 
   /* ---------------- Akun & karyawan (backend) ---------------- */
@@ -2133,7 +2139,10 @@
     window.addEventListener('online', applyNetworkStatusChange);
     window.addEventListener('offline', applyNetworkStatusChange);
 
-    $('ai-question').addEventListener('keydown', (e) => { if (e.key === 'Enter') askAI(); });
+    const aiQuestionInput = $('ai-question');
+    if (aiQuestionInput) {
+      aiQuestionInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') askAI(); });
+    }
 
     $('sales-search').addEventListener('input', () => {
       $('sales-search-clear').classList.toggle('hidden', !$('sales-search').value.trim());

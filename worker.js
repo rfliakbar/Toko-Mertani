@@ -777,28 +777,16 @@ class D1Store {
   constructor(env) {
     this.env = env;
     this.db = env.DB;
-    this._initPromise = null;
   }
 
   async _ensureInit() {
-    if (!this._initPromise) {
-      this._initPromise = D1Store._sharedInitPromise || this._init();
-      D1Store._sharedInitPromise = this._initPromise;
-    }
-    return this._initPromise;
+    if (D1Store._schemaReady) return;
+    await this._init();
+    D1Store._schemaReady = true;
   }
 
   async _locked(fn) {
-    const prev = D1Store._lockTail || Promise.resolve();
-    let release;
-    const cur = new Promise((resolve) => { release = resolve; });
-    D1Store._lockTail = prev.then(() => cur);
-    await prev;
-    try {
-      return await fn();
-    } finally {
-      release();
-    }
+    return await fn();
   }
 
   async _q(sql, ...params) {
@@ -830,530 +818,499 @@ class D1Store {
   }
 
   async _init() {
-    await this._r("CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS users (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          email TEXT NOT NULL UNIQUE,
-          password_hash TEXT NOT NULL,
-          role TEXT NOT NULL CHECK (role IN ('owner', 'cashier', 'warehouse')),
-          active INTEGER NOT NULL DEFAULT 1,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS sessions (
-          token_hash TEXT PRIMARY KEY,
-          user_id TEXT NOT NULL,
-          created_at INTEGER NOT NULL,
-          expires_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS activity_log (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          actor_id TEXT,
-          actor_name TEXT,
-          action TEXT NOT NULL,
-          detail TEXT,
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS customers (
-          id TEXT PRIMARY KEY,
-          name TEXT NOT NULL,
-          email TEXT NOT NULL UNIQUE,
-          phone TEXT,
-          password_hash TEXT NOT NULL,
-          active INTEGER NOT NULL DEFAULT 1,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS catalog (
-          id INTEGER PRIMARY KEY CHECK (id = 1),
-          data TEXT NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS weather_snapshots (
-          id TEXT PRIMARY KEY,
-          location_key TEXT NOT NULL,
-          rain_mm REAL NOT NULL DEFAULT 0,
-          humidity_pct REAL NOT NULL DEFAULT 70,
-          temp_c REAL NOT NULL DEFAULT 28,
-          source TEXT NOT NULL DEFAULT 'bmkg',
-          fetched_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_weather_snapshots_location
-        ON weather_snapshots(location_key, fetched_at DESC)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS safety_stock_adjustments (
-          id TEXT PRIMARY KEY,
-          product_id TEXT NOT NULL,
-          old_min_stock INTEGER NOT NULL DEFAULT 0,
-          new_min_stock INTEGER NOT NULL DEFAULT 0,
-          multiplier REAL NOT NULL DEFAULT 1,
-          reason TEXT NOT NULL DEFAULT '',
-          mode TEXT NOT NULL DEFAULT 'dry_run',
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_safety_adjustments_product
-        ON safety_stock_adjustments(product_id, created_at DESC)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS purchase_receipts (
-          id TEXT PRIMARY KEY,
-          receipt_number TEXT NOT NULL UNIQUE,
-          supplier_name TEXT NOT NULL DEFAULT '',
-          purchase_date TEXT NOT NULL DEFAULT '',
-          payment_method TEXT NOT NULL DEFAULT 'transfer',
-          payment_reference TEXT NOT NULL DEFAULT '',
-          payment_date TEXT NOT NULL DEFAULT '',
-          subtotal_amount INTEGER NOT NULL DEFAULT 0,
-          discount_amount INTEGER NOT NULL DEFAULT 0,
-          tax_amount INTEGER NOT NULL DEFAULT 0,
-          shipping_amount INTEGER NOT NULL DEFAULT 0,
-          total_amount INTEGER NOT NULL DEFAULT 0,
-          paid_amount INTEGER NOT NULL DEFAULT 0,
-          status TEXT NOT NULL DEFAULT 'pending_verification',
-          notes TEXT NOT NULL DEFAULT '',
-          rejection_reason TEXT NOT NULL DEFAULT '',
-          created_by TEXT NOT NULL DEFAULT '',
-          created_by_name TEXT NOT NULL DEFAULT '',
-          verified_by TEXT NOT NULL DEFAULT '',
-          verified_by_name TEXT NOT NULL DEFAULT '',
-          verified_at INTEGER,
-          stock_applied_at INTEGER,
-          idempotency_key TEXT,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_receipts_idempotency
-        ON purchase_receipts(idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key <> ''
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_purchase_receipts_status_date
-        ON purchase_receipts(status, purchase_date DESC, created_at DESC)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS purchase_receipt_items (
-          id TEXT PRIMARY KEY,
-          receipt_id TEXT NOT NULL,
-          product_sku TEXT NOT NULL DEFAULT '',
-          product_name TEXT NOT NULL DEFAULT '',
-          qty_units INTEGER NOT NULL DEFAULT 0,
-          unit_cost INTEGER NOT NULL DEFAULT 0,
-          line_total INTEGER NOT NULL DEFAULT 0,
-          stock_ledger_id TEXT,
-          FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_purchase_items_receipt
-        ON purchase_receipt_items(receipt_id)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS purchase_receipt_attachments (
-          id TEXT PRIMARY KEY,
-          receipt_id TEXT NOT NULL,
-          file_key TEXT NOT NULL DEFAULT '',
-          file_name TEXT NOT NULL DEFAULT '',
-          mime_type TEXT NOT NULL DEFAULT '',
-          file_size_bytes INTEGER NOT NULL DEFAULT 0,
-          file_data BLOB,
-          uploaded_by TEXT NOT NULL DEFAULT '',
-          uploaded_by_name TEXT NOT NULL DEFAULT '',
-          uploaded_at INTEGER NOT NULL,
-          FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_purchase_attachments_receipt
-        ON purchase_receipt_attachments(receipt_id, uploaded_at DESC)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS shop_orders (
-          id TEXT PRIMARY KEY,
-          code TEXT NOT NULL UNIQUE,
-          email TEXT,
-          name TEXT,
-          phone TEXT,
-          address TEXT,
-          note TEXT,
-          payment TEXT,
-          payment_status TEXT NOT NULL DEFAULT 'belum_dibayar',
-          channel TEXT NOT NULL DEFAULT 'toko',
-          client_id TEXT,
-          total INTEGER NOT NULL,
-          status TEXT NOT NULL,
-          items TEXT NOT NULL,
-          history TEXT NOT NULL,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS support_tickets (
-          id TEXT PRIMARY KEY,
-          code TEXT NOT NULL UNIQUE,
-          customer_id TEXT NOT NULL,
-          order_id TEXT,
-          order_code TEXT NOT NULL DEFAULT '',
-          category TEXT NOT NULL,
-          subject TEXT NOT NULL,
-          description TEXT NOT NULL,
-          status TEXT NOT NULL DEFAULT 'menunggu_ditinjau',
-          rejection_reason TEXT NOT NULL DEFAULT '',
-          attachment_data TEXT NOT NULL DEFAULT '',
-          attachment_mime TEXT NOT NULL DEFAULT '',
-          attachment_name TEXT NOT NULL DEFAULT '',
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS support_ticket_messages (
-          id TEXT PRIMARY KEY,
-          ticket_id TEXT NOT NULL,
-          sender_id TEXT NOT NULL,
-          sender_role TEXT NOT NULL,
-          sender_name TEXT NOT NULL,
-          message TEXT NOT NULL,
-          message_type TEXT NOT NULL DEFAULT 'message',
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r("CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)");
-      await this._r("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)");
-      await this._r("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)");
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS customer_password_attempts (
-          customer_id TEXT NOT NULL,
-          attempted_at INTEGER NOT NULL
-        )
-      `);
-      await this._r("CREATE INDEX IF NOT EXISTS idx_customer_password_attempts ON customer_password_attempts(customer_id, attempted_at)");
-      // Migrasi additive untuk database yang sudah berisi pesanan lama.
-      for (const sql of [
-        "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'belum_dibayar'",
-        "ALTER TABLE shop_orders ADD COLUMN channel TEXT NOT NULL DEFAULT 'toko'",
-        "ALTER TABLE shop_orders ADD COLUMN client_id TEXT",
-        "ALTER TABLE customers ADD COLUMN customer_type TEXT NOT NULL DEFAULT 'online'",
-        "ALTER TABLE customers ADD COLUMN address TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE customers ADD COLUMN phone_key TEXT",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_cost INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_courier TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_service TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_etd TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_quote_id TEXT",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_destination TEXT NOT NULL DEFAULT ''",
-      ]) {
-        try { await this._r(sql); } catch { /* kolom sudah ada */ }
+    const createTableStatements = [
+      "CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+      `CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        password_hash TEXT NOT NULL,
+        role TEXT NOT NULL CHECK (role IN ('owner', 'cashier', 'warehouse')),
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS sessions (
+        token_hash TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        expires_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS activity_log (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        actor_id TEXT,
+        actor_name TEXT,
+        action TEXT NOT NULL,
+        detail TEXT,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS customers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE,
+        phone TEXT,
+        password_hash TEXT NOT NULL,
+        active INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        customer_type TEXT NOT NULL DEFAULT 'online',
+        address TEXT NOT NULL DEFAULT '',
+        phone_key TEXT,
+        points INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE IF NOT EXISTS catalog (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS storefront_banners (
+        id TEXT PRIMARY KEY,
+        data TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE IF NOT EXISTS weather_snapshots (
+        id TEXT PRIMARY KEY,
+        location_key TEXT NOT NULL,
+        rain_mm REAL NOT NULL DEFAULT 0,
+        humidity_pct REAL NOT NULL DEFAULT 70,
+        temp_c REAL NOT NULL DEFAULT 28,
+        source TEXT NOT NULL DEFAULT 'bmkg',
+        fetched_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS safety_stock_adjustments (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL,
+        old_min_stock INTEGER NOT NULL DEFAULT 0,
+        new_min_stock INTEGER NOT NULL DEFAULT 0,
+        multiplier REAL NOT NULL DEFAULT 1,
+        reason TEXT NOT NULL DEFAULT '',
+        mode TEXT NOT NULL DEFAULT 'dry_run',
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS purchase_receipts (
+        id TEXT PRIMARY KEY,
+        receipt_number TEXT NOT NULL UNIQUE,
+        supplier_name TEXT NOT NULL DEFAULT '',
+        purchase_date TEXT NOT NULL DEFAULT '',
+        payment_method TEXT NOT NULL DEFAULT 'transfer',
+        payment_reference TEXT NOT NULL DEFAULT '',
+        payment_date TEXT NOT NULL DEFAULT '',
+        subtotal_amount INTEGER NOT NULL DEFAULT 0,
+        discount_amount INTEGER NOT NULL DEFAULT 0,
+        tax_amount INTEGER NOT NULL DEFAULT 0,
+        shipping_amount INTEGER NOT NULL DEFAULT 0,
+        total_amount INTEGER NOT NULL DEFAULT 0,
+        paid_amount INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'pending_verification',
+        notes TEXT NOT NULL DEFAULT '',
+        rejection_reason TEXT NOT NULL DEFAULT '',
+        created_by TEXT NOT NULL DEFAULT '',
+        created_by_name TEXT NOT NULL DEFAULT '',
+        verified_by TEXT NOT NULL DEFAULT '',
+        verified_by_name TEXT NOT NULL DEFAULT '',
+        verified_at INTEGER,
+        stock_applied_at INTEGER,
+        idempotency_key TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS purchase_receipt_items (
+        id TEXT PRIMARY KEY,
+        receipt_id TEXT NOT NULL,
+        product_sku TEXT NOT NULL DEFAULT '',
+        product_name TEXT NOT NULL DEFAULT '',
+        qty_units INTEGER NOT NULL DEFAULT 0,
+        unit_cost INTEGER NOT NULL DEFAULT 0,
+        line_total INTEGER NOT NULL DEFAULT 0,
+        stock_ledger_id TEXT,
+        FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS purchase_receipt_attachments (
+        id TEXT PRIMARY KEY,
+        receipt_id TEXT NOT NULL,
+        file_key TEXT NOT NULL DEFAULT '',
+        file_name TEXT NOT NULL DEFAULT '',
+        mime_type TEXT NOT NULL DEFAULT '',
+        file_size_bytes INTEGER NOT NULL DEFAULT 0,
+        file_data BLOB,
+        uploaded_by TEXT NOT NULL DEFAULT '',
+        uploaded_by_name TEXT NOT NULL DEFAULT '',
+        uploaded_at INTEGER NOT NULL,
+        FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS shop_orders (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        email TEXT,
+        name TEXT,
+        phone TEXT,
+        address TEXT,
+        note TEXT,
+        payment TEXT,
+        payment_status TEXT NOT NULL DEFAULT 'belum_dibayar',
+        channel TEXT NOT NULL DEFAULT 'toko',
+        client_id TEXT,
+        total INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        items TEXT NOT NULL,
+        history TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        shipping_cost INTEGER NOT NULL DEFAULT 0,
+        shipping_courier TEXT NOT NULL DEFAULT '',
+        shipping_service TEXT NOT NULL DEFAULT '',
+        shipping_etd TEXT NOT NULL DEFAULT '',
+        shipping_quote_id TEXT,
+        shipping_destination TEXT NOT NULL DEFAULT '',
+        customer_id TEXT,
+        customer_district TEXT NOT NULL DEFAULT '',
+        customer_city TEXT NOT NULL DEFAULT '',
+        customer_province TEXT NOT NULL DEFAULT '',
+        customer_zip TEXT NOT NULL DEFAULT '',
+        subtotal INTEGER NOT NULL DEFAULT 0,
+        tracking_number TEXT NOT NULL DEFAULT '',
+        courier_name TEXT NOT NULL DEFAULT '',
+        shipping_internal INTEGER NOT NULL DEFAULT 0,
+        prep_note TEXT NOT NULL DEFAULT '',
+        payment_verified_at INTEGER,
+        payment_proof_data TEXT NOT NULL DEFAULT '',
+        payment_proof_type TEXT NOT NULL DEFAULT '',
+        payment_proof_name TEXT NOT NULL DEFAULT '',
+        payment_proof_at INTEGER,
+        payment_note TEXT NOT NULL DEFAULT '',
+        forwarded_at INTEGER,
+        packed_at INTEGER,
+        ready_at INTEGER,
+        shipped_at INTEGER,
+        in_transit_at INTEGER,
+        delivered_at INTEGER,
+        confirmed_at INTEGER,
+        confirmed_by TEXT,
+        confirmed_by_name TEXT NOT NULL DEFAULT '',
+        cancelled_at INTEGER,
+        customer_account_name TEXT NOT NULL DEFAULT '',
+        customer_account_email TEXT NOT NULL DEFAULT '',
+        customer_account_phone TEXT NOT NULL DEFAULT ''
+      )`,
+      `CREATE TABLE IF NOT EXISTS support_tickets (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        customer_id TEXT NOT NULL,
+        order_id TEXT,
+        order_code TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        description TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'menunggu_ditinjau',
+        rejection_reason TEXT NOT NULL DEFAULT '',
+        attachment_data TEXT NOT NULL DEFAULT '',
+        attachment_mime TEXT NOT NULL DEFAULT '',
+        attachment_name TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS support_ticket_messages (
+        id TEXT PRIMARY KEY,
+        ticket_id TEXT NOT NULL,
+        sender_id TEXT NOT NULL,
+        sender_role TEXT NOT NULL,
+        sender_name TEXT NOT NULL,
+        message TEXT NOT NULL,
+        message_type TEXT NOT NULL DEFAULT 'message',
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS customer_password_attempts (
+        customer_id TEXT NOT NULL,
+        attempted_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS pos_sales (
+        id TEXT PRIMARY KEY,
+        client_id TEXT NOT NULL UNIQUE,
+        invoice TEXT,
+        payment TEXT,
+        payment_label TEXT,
+        subtotal INTEGER NOT NULL,
+        discount INTEGER NOT NULL DEFAULT 0,
+        tax INTEGER NOT NULL DEFAULT 0,
+        total INTEGER NOT NULL,
+        items TEXT NOT NULL,
+        cashier TEXT,
+        source TEXT NOT NULL DEFAULT 'kasir',
+        created_at INTEGER NOT NULL,
+        customer_id TEXT,
+        customer_name TEXT NOT NULL DEFAULT '',
+        customer_phone TEXT NOT NULL DEFAULT '',
+        earned_points INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE IF NOT EXISTS web_visitors (
+        token_hash TEXT PRIMARY KEY,
+        created_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS web_sessions (
+        id TEXT PRIMARY KEY,
+        visitor_hash TEXT NOT NULL,
+        user_id TEXT,
+        started_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL,
+        device TEXT NOT NULL DEFAULT 'desktop',
+        referrer TEXT NOT NULL DEFAULT '',
+        landing_path TEXT NOT NULL DEFAULT '',
+        pageviews INTEGER NOT NULL DEFAULT 0
+      )`,
+      `CREATE TABLE IF NOT EXISTS analytics_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        session_id TEXT NOT NULL DEFAULT '',
+        visitor_hash TEXT NOT NULL DEFAULT '',
+        user_id TEXT,
+        event TEXT NOT NULL,
+        path TEXT NOT NULL DEFAULT '',
+        props TEXT NOT NULL DEFAULT '{}',
+        order_id TEXT,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS shipping_checks (
+        id TEXT PRIMARY KEY,
+        identity_key TEXT NOT NULL,
+        day TEXT NOT NULL,
+        courier TEXT NOT NULL,
+        destination TEXT NOT NULL DEFAULT '',
+        weight_grams INTEGER NOT NULL,
+        rate_count INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS shipping_quotes (
+        id TEXT PRIMARY KEY,
+        check_id TEXT NOT NULL,
+        identity_key TEXT NOT NULL,
+        origin_id TEXT NOT NULL,
+        origin_label TEXT NOT NULL,
+        destination_id TEXT NOT NULL,
+        destination_label TEXT NOT NULL,
+        courier TEXT NOT NULL,
+        courier_name TEXT NOT NULL,
+        service TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        cost INTEGER NOT NULL,
+        etd TEXT NOT NULL DEFAULT '',
+        weight_grams INTEGER NOT NULL,
+        used_in_order TEXT,
+        created_at INTEGER NOT NULL,
+        address_fingerprint TEXT NOT NULL DEFAULT '',
+        items_fingerprint TEXT NOT NULL DEFAULT ''
+      )`,
+      `CREATE TABLE IF NOT EXISTS shipping_settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at INTEGER NOT NULL
+      )`,
+      `CREATE TABLE IF NOT EXISTS order_timeline (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        label TEXT NOT NULL,
+        status TEXT,
+        note TEXT NOT NULL DEFAULT '',
+        actor_id TEXT,
+        actor_name TEXT NOT NULL DEFAULT '',
+        actor_role TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        UNIQUE(order_id, stage)
+      )`,
+      `CREATE TABLE IF NOT EXISTS order_notifications (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        stage TEXT NOT NULL,
+        template TEXT NOT NULL,
+        status TEXT NOT NULL,
+        channel TEXT NOT NULL DEFAULT 'whatsapp',
+        phone TEXT NOT NULL DEFAULT '',
+        message TEXT NOT NULL,
+        provider TEXT NOT NULL DEFAULT '',
+        provider_message_id TEXT NOT NULL DEFAULT '',
+        error TEXT NOT NULL DEFAULT '',
+        attempts INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        sent_at INTEGER,
+        UNIQUE(order_id, stage)
+      )`,
+      `CREATE TABLE IF NOT EXISTS order_prep_items (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        name TEXT NOT NULL DEFAULT '',
+        qty INTEGER NOT NULL DEFAULT 0,
+        picked_qty INTEGER NOT NULL DEFAULT 0,
+        packed_qty INTEGER NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        updated_at INTEGER NOT NULL,
+        UNIQUE(order_id, product_id)
+      )`,
+      `CREATE TABLE IF NOT EXISTS order_reviews (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL DEFAULT '',
+        customer_id TEXT NOT NULL,
+        rating INTEGER NOT NULL,
+        comment TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL,
+        UNIQUE(order_id, product_id)
+      )`,
+    ];
+
+    await this.db.batch(createTableStatements.map((sql) => this.db.prepare(sql)));
+
+    // Periksa kolom yang mungkin belum ada pada database D1 yang terbuat parsial/lama
+    // dalam satu batch PRAGMA agar jumlah query D1 tetap sangat rendah.
+    const additiveColumns = {
+      customers: [
+        ["customer_type", "TEXT NOT NULL DEFAULT 'online'"],
+        ["address", "TEXT NOT NULL DEFAULT ''"],
+        ["phone_key", "TEXT"],
+        ["points", "INTEGER NOT NULL DEFAULT 0"],
+      ],
+      shop_orders: [
+        ["payment_status", "TEXT NOT NULL DEFAULT 'belum_dibayar'"],
+        ["channel", "TEXT NOT NULL DEFAULT 'toko'"],
+        ["client_id", "TEXT"],
+        ["shipping_cost", "INTEGER NOT NULL DEFAULT 0"],
+        ["shipping_courier", "TEXT NOT NULL DEFAULT ''"],
+        ["shipping_service", "TEXT NOT NULL DEFAULT ''"],
+        ["shipping_etd", "TEXT NOT NULL DEFAULT ''"],
+        ["shipping_quote_id", "TEXT"],
+        ["shipping_destination", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_id", "TEXT"],
+        ["customer_district", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_city", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_province", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_zip", "TEXT NOT NULL DEFAULT ''"],
+        ["subtotal", "INTEGER NOT NULL DEFAULT 0"],
+        ["tracking_number", "TEXT NOT NULL DEFAULT ''"],
+        ["courier_name", "TEXT NOT NULL DEFAULT ''"],
+        ["shipping_internal", "INTEGER NOT NULL DEFAULT 0"],
+        ["prep_note", "TEXT NOT NULL DEFAULT ''"],
+        ["payment_verified_at", "INTEGER"],
+        ["payment_proof_data", "TEXT NOT NULL DEFAULT ''"],
+        ["payment_proof_type", "TEXT NOT NULL DEFAULT ''"],
+        ["payment_proof_name", "TEXT NOT NULL DEFAULT ''"],
+        ["payment_proof_at", "INTEGER"],
+        ["payment_note", "TEXT NOT NULL DEFAULT ''"],
+        ["forwarded_at", "INTEGER"],
+        ["packed_at", "INTEGER"],
+        ["ready_at", "INTEGER"],
+        ["shipped_at", "INTEGER"],
+        ["in_transit_at", "INTEGER"],
+        ["delivered_at", "INTEGER"],
+        ["confirmed_at", "INTEGER"],
+        ["confirmed_by", "TEXT"],
+        ["confirmed_by_name", "TEXT NOT NULL DEFAULT ''"],
+        ["cancelled_at", "INTEGER"],
+        ["customer_account_name", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_account_email", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_account_phone", "TEXT NOT NULL DEFAULT ''"],
+      ],
+      pos_sales: [
+        ["customer_id", "TEXT"],
+        ["customer_name", "TEXT NOT NULL DEFAULT ''"],
+        ["customer_phone", "TEXT NOT NULL DEFAULT ''"],
+        ["earned_points", "INTEGER NOT NULL DEFAULT 0"],
+      ],
+      shipping_quotes: [
+        ["address_fingerprint", "TEXT NOT NULL DEFAULT ''"],
+        ["items_fingerprint", "TEXT NOT NULL DEFAULT ''"],
+      ],
+    };
+
+    const tableNames = Object.keys(additiveColumns);
+    const pragmaResults = await this.db.batch(
+      tableNames.map((table) => this.db.prepare(`PRAGMA table_info(${table})`)),
+    );
+    const alterStatements = [];
+    tableNames.forEach((table, idx) => {
+      const existingCols = new Set((pragmaResults[idx]?.results || []).map((col) => col.name));
+      for (const [colName, colDef] of additiveColumns[table]) {
+        if (!existingCols.has(colName)) {
+          alterStatements.push(`ALTER TABLE ${table} ADD COLUMN ${colName} ${colDef}`);
+        }
       }
-      // Kunci nomor telepon ternormalisasi: mengisi ulang baris lama agar
-      // validasi duplikasi ikut memeriksa data yang sudah tersimpan, tanpa
-      // mengubah nomor asli yang ditampilkan ke pelanggan.
-      try {
-        const legacyPhoneRows = await this._q("SELECT id, phone FROM customers WHERE phone_key IS NULL OR phone_key = ''");
+    });
+    if (alterStatements.length) {
+      await this.db.batch(alterStatements.map((sql) => this.db.prepare(sql)));
+    }
+
+    const indexStatements = [
+      "CREATE INDEX IF NOT EXISTS idx_weather_snapshots_location ON weather_snapshots(location_key, fetched_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_safety_adjustments_product ON safety_stock_adjustments(product_id, created_at DESC)",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_receipts_idempotency ON purchase_receipts(idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key <> ''",
+      "CREATE INDEX IF NOT EXISTS idx_purchase_receipts_status_date ON purchase_receipts(status, purchase_date DESC, created_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_purchase_items_receipt ON purchase_receipt_items(receipt_id)",
+      "CREATE INDEX IF NOT EXISTS idx_purchase_attachments_receipt ON purchase_receipt_attachments(receipt_id, uploaded_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)",
+      "CREATE INDEX IF NOT EXISTS idx_customer_password_attempts ON customer_password_attempts(customer_id, attempted_at)",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_client_id ON shop_orders(client_id) WHERE client_id IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_shop_orders_customer_id ON shop_orders(customer_id)",
+      "CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)",
+      "CREATE INDEX IF NOT EXISTS idx_web_sessions_visitor ON web_sessions(visitor_hash)",
+      "CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at)",
+      "CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event)",
+      "CREATE UNIQUE INDEX IF NOT EXISTS idx_analytics_purchase_order ON analytics_events(order_id) WHERE event = 'purchase' AND order_id IS NOT NULL",
+      "CREATE INDEX IF NOT EXISTS idx_shipping_checks_identity ON shipping_checks(identity_key, day)",
+      "CREATE INDEX IF NOT EXISTS idx_shipping_quotes_identity ON shipping_quotes(identity_key, created_at)",
+      "CREATE INDEX IF NOT EXISTS idx_order_timeline_order ON order_timeline(order_id, created_at)",
+      "CREATE INDEX IF NOT EXISTS idx_order_notifications_order ON order_notifications(order_id, created_at)",
+    ];
+    await this.db.batch(indexStatements.map((sql) => this.db.prepare(sql)));
+
+    // Kunci nomor telepon ternormalisasi untuk data pelanggan lama.
+    try {
+      const legacyPhoneRows = await this._q(
+        "SELECT id, phone FROM customers WHERE (phone_key IS NULL OR phone_key = '') AND phone IS NOT NULL AND trim(phone) <> ''",
+      );
+      if (legacyPhoneRows.length) {
+        const phoneUpdates = [];
         for (const row of legacyPhoneRows) {
           const key = phoneIdentity(row.phone);
           if (key) {
-            await this._r("UPDATE customers SET phone_key = ? WHERE id = ?", key, row.id);
+            phoneUpdates.push(this.db.prepare("UPDATE customers SET phone_key = ? WHERE id = ?").bind(key, row.id));
           }
         }
-        await this._r(`
-          CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_key
-          ON customers(phone_key) WHERE phone_key IS NOT NULL AND phone_key <> ''
-        `);
-      } catch {
-        // Duplikasi data lama tidak boleh memblokir startup; validasi aplikasi
-        // tetap berjalan di registerCustomer.
+        if (phoneUpdates.length) await this.db.batch(phoneUpdates);
       }
       await this._r(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_client_id
-        ON shop_orders(client_id) WHERE client_id IS NOT NULL
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_key
+        ON customers(phone_key) WHERE phone_key IS NOT NULL AND phone_key <> ''
       `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS pos_sales (
-          id TEXT PRIMARY KEY,
-          client_id TEXT NOT NULL UNIQUE,
-          invoice TEXT,
-          payment TEXT,
-          payment_label TEXT,
-          subtotal INTEGER NOT NULL,
-          discount INTEGER NOT NULL DEFAULT 0,
-          tax INTEGER NOT NULL DEFAULT 0,
-          total INTEGER NOT NULL,
-          items TEXT NOT NULL,
-          cashier TEXT,
-          source TEXT NOT NULL DEFAULT 'kasir',
-          created_at INTEGER NOT NULL,
-          customer_id TEXT,
-          customer_name TEXT NOT NULL DEFAULT '',
-          customer_phone TEXT NOT NULL DEFAULT ''
-        )
-      `);
-      await this._r("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
-      await this._r("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
-      for (const sql of ["ALTER TABLE customers ADD COLUMN points INTEGER NOT NULL DEFAULT 0", "ALTER TABLE pos_sales ADD COLUMN earned_points INTEGER NOT NULL DEFAULT 0"]) { try { await this._r(sql); } catch { /* kolom sudah ada */ } }
-      for (const sql of [
-        "ALTER TABLE pos_sales ADD COLUMN customer_id TEXT",
-        "ALTER TABLE pos_sales ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE pos_sales ADD COLUMN customer_phone TEXT NOT NULL DEFAULT ''",
-      ]) {
-        try { await this._r(sql); } catch { /* kolom sudah ada */ }
-      }
+    } catch {
+      // Duplikasi data lama tidak boleh memblokir startup; validasi aplikasi
+      // tetap berjalan di registerCustomer.
+    }
 
-      // Analitik internal: hanya ID acak, perangkat kasar, dan event — tanpa data pribadi.
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS web_visitors (
-          token_hash TEXT PRIMARY KEY,
-          created_at INTEGER NOT NULL,
-          last_seen INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS web_sessions (
-          id TEXT PRIMARY KEY,
-          visitor_hash TEXT NOT NULL,
-          user_id TEXT,
-          started_at INTEGER NOT NULL,
-          last_seen INTEGER NOT NULL,
-          device TEXT NOT NULL DEFAULT 'desktop',
-          referrer TEXT NOT NULL DEFAULT '',
-          landing_path TEXT NOT NULL DEFAULT '',
-          pageviews INTEGER NOT NULL DEFAULT 0
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_web_sessions_visitor ON web_sessions(visitor_hash)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS analytics_events (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          session_id TEXT NOT NULL DEFAULT '',
-          visitor_hash TEXT NOT NULL DEFAULT '',
-          user_id TEXT,
-          event TEXT NOT NULL,
-          path TEXT NOT NULL DEFAULT '',
-          props TEXT NOT NULL DEFAULT '{}',
-          order_id TEXT,
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at)
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event)
-      `);
-      await this._r(`
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_analytics_purchase_order
-        ON analytics_events(order_id) WHERE event = 'purchase' AND order_id IS NOT NULL
-      `);
-
-      // Ongkir: kuota harian, kutipan tarif dari RajaOngkir, dan cache lokasi asal.
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS shipping_checks (
-          id TEXT PRIMARY KEY,
-          identity_key TEXT NOT NULL,
-          day TEXT NOT NULL,
-          courier TEXT NOT NULL,
-          destination TEXT NOT NULL DEFAULT '',
-          weight_grams INTEGER NOT NULL,
-          rate_count INTEGER NOT NULL DEFAULT 0,
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_shipping_checks_identity ON shipping_checks(identity_key, day)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS shipping_quotes (
-          id TEXT PRIMARY KEY,
-          check_id TEXT NOT NULL,
-          identity_key TEXT NOT NULL,
-          origin_id TEXT NOT NULL,
-          origin_label TEXT NOT NULL,
-          destination_id TEXT NOT NULL,
-          destination_label TEXT NOT NULL,
-          courier TEXT NOT NULL,
-          courier_name TEXT NOT NULL,
-          service TEXT NOT NULL,
-          description TEXT NOT NULL DEFAULT '',
-          cost INTEGER NOT NULL,
-          etd TEXT NOT NULL DEFAULT '',
-          weight_grams INTEGER NOT NULL,
-          used_in_order TEXT,
-          created_at INTEGER NOT NULL
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_shipping_quotes_identity ON shipping_quotes(identity_key, created_at)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS shipping_settings (
-          key TEXT PRIMARY KEY,
-          value TEXT NOT NULL,
-          updated_at INTEGER NOT NULL
-        )
-      `);
-
-      // Pesanan online: satu sumber status untuk Toko, Kasir, dan Gudang.
-      for (const sql of [
-        "ALTER TABLE shop_orders ADD COLUMN customer_id TEXT",
-        "ALTER TABLE shop_orders ADD COLUMN customer_district TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN customer_city TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN customer_province TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN customer_zip TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN subtotal INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE shop_orders ADD COLUMN tracking_number TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN courier_name TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN shipping_internal INTEGER NOT NULL DEFAULT 0",
-        "ALTER TABLE shop_orders ADD COLUMN prep_note TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN payment_verified_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN payment_proof_data TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN payment_proof_type TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN payment_proof_name TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN payment_proof_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN payment_note TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN forwarded_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN packed_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN ready_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN shipped_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN in_transit_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN delivered_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN confirmed_at INTEGER",
-        "ALTER TABLE shop_orders ADD COLUMN confirmed_by TEXT",
-        "ALTER TABLE shop_orders ADD COLUMN confirmed_by_name TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN cancelled_at INTEGER",
-        "ALTER TABLE shipping_quotes ADD COLUMN address_fingerprint TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shipping_quotes ADD COLUMN items_fingerprint TEXT NOT NULL DEFAULT ''",
-      ]) {
-        try { await this._r(sql); } catch { /* kolom sudah ada */ }
-      }
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_shop_orders_customer_id ON shop_orders(customer_id)
-      `);
-      for (const sql of [
-        "ALTER TABLE shop_orders ADD COLUMN customer_account_name TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN customer_account_email TEXT NOT NULL DEFAULT ''",
-        "ALTER TABLE shop_orders ADD COLUMN customer_account_phone TEXT NOT NULL DEFAULT ''",
-      ]) {
-        try { await this._r(sql); } catch { /* kolom sudah ada */ }
-      }
-      await this._r(`
+    await this.db.batch([
+      this.db.prepare(`
         UPDATE shop_orders
         SET customer_id = (SELECT c.id FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email)) LIMIT 1)
         WHERE (customer_id IS NULL OR customer_id = '')
           AND email IS NOT NULL AND trim(email) <> ''
           AND (SELECT COUNT(*) FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email))) = 1
-      `);
-      await this._r(`
+      `),
+      this.db.prepare(`
         UPDATE shop_orders
         SET customer_account_name = COALESCE(NULLIF(customer_account_name, ''), (SELECT c.name FROM customers c WHERE c.id = shop_orders.customer_id)),
             customer_account_email = COALESCE(NULLIF(customer_account_email, ''), (SELECT c.email FROM customers c WHERE c.id = shop_orders.customer_id)),
             customer_account_phone = COALESCE(NULLIF(customer_account_phone, ''), (SELECT c.phone FROM customers c WHERE c.id = shop_orders.customer_id))
         WHERE customer_id IS NOT NULL
-      `);
+      `),
+    ]);
 
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS order_timeline (
-          id TEXT PRIMARY KEY,
-          order_id TEXT NOT NULL,
-          stage TEXT NOT NULL,
-          label TEXT NOT NULL,
-          status TEXT,
-          note TEXT NOT NULL DEFAULT '',
-          actor_id TEXT,
-          actor_name TEXT NOT NULL DEFAULT '',
-          actor_role TEXT NOT NULL DEFAULT '',
-          created_at INTEGER NOT NULL,
-          UNIQUE(order_id, stage)
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_order_timeline_order ON order_timeline(order_id, created_at)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS order_notifications (
-          id TEXT PRIMARY KEY,
-          order_id TEXT NOT NULL,
-          stage TEXT NOT NULL,
-          template TEXT NOT NULL,
-          status TEXT NOT NULL,
-          channel TEXT NOT NULL DEFAULT 'whatsapp',
-          phone TEXT NOT NULL DEFAULT '',
-          message TEXT NOT NULL,
-          provider TEXT NOT NULL DEFAULT '',
-          provider_message_id TEXT NOT NULL DEFAULT '',
-          error TEXT NOT NULL DEFAULT '',
-          attempts INTEGER NOT NULL DEFAULT 0,
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL,
-          sent_at INTEGER,
-          UNIQUE(order_id, stage)
-        )
-      `);
-      await this._r(`
-        CREATE INDEX IF NOT EXISTS idx_order_notifications_order ON order_notifications(order_id, created_at)
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS order_prep_items (
-          id TEXT PRIMARY KEY,
-          order_id TEXT NOT NULL,
-          product_id TEXT NOT NULL,
-          name TEXT NOT NULL DEFAULT '',
-          qty INTEGER NOT NULL DEFAULT 0,
-          picked_qty INTEGER NOT NULL DEFAULT 0,
-          packed_qty INTEGER NOT NULL DEFAULT 0,
-          note TEXT NOT NULL DEFAULT '',
-          updated_at INTEGER NOT NULL,
-          UNIQUE(order_id, product_id)
-        )
-      `);
-      await this._r(`
-        CREATE TABLE IF NOT EXISTS order_reviews (
-          id TEXT PRIMARY KEY,
-          order_id TEXT NOT NULL,
-          product_id TEXT NOT NULL,
-          product_name TEXT NOT NULL DEFAULT '',
-          customer_id TEXT NOT NULL,
-          rating INTEGER NOT NULL,
-          comment TEXT NOT NULL DEFAULT '',
-          created_at INTEGER NOT NULL,
-          updated_at INTEGER NOT NULL,
-          UNIQUE(order_id, product_id)
-        )
-      `);
-      // Pengosongan sekali seluruh data operasional bersama Kasir/Gudang.
-      // Data login staf dan akun pelanggan sengaja dipertahankan.
-      if (!(await this.kvGet("business_data_reset_2026_12_20"))) {
-        for (const table of [
-          "purchase_receipt_attachments", "purchase_receipt_items", "purchase_receipts",
-          "order_prep_items", "order_notifications", "order_timeline",
-          "order_reviews", "shop_orders", "pos_sales", "catalog"
-        ]) await this._r(`DELETE FROM ${table}`);
-        await this.kvPut("business_data_reset_2026_12_20", true);
-      }
-
-      await this.seedOwner();
-      await this.syncConfiguredStaffRoles();
+    await this.seedOwner();
+    await this.syncConfiguredStaffRoles();
   }
-
   async seedOwner() {
     const email = normalizeEmail(this.env.INITIAL_OWNER_EMAIL || "admin@tokotani.id");
     const now = Date.now();
