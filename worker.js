@@ -51,48 +51,39 @@ const ROLE_LABEL = {
 
 const CUSTOMER_LANDING = "/toko/";
 
-const DEMO_PRODUCT_IMAGES = {
-  "Produk Pertanian": [
-    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Pupuk": [
-    "https://product.hstatic.net/200000153235/product/peacock_35kg_-_bktu62_-_phc-bkpc1_6bb490a82e63424a906d1f096509f9e0_master.jpg",
-    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Benih dan Bibit": [
-    "https://static.wixstatic.com/media/1701f6_c92e4dc79c3e4640ad204e6d9cbd496f~mv2.png/v1/fit/w_625%2Ch_493%2Cq_90/file.png",
-    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Peralatan Pertanian": [
-    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Perlengkapan Pertanian": [
-    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Produk Peternakan": [
-    "https://millbryhill.co.uk/cdn/shop/files/MH-Poultry-Feeds-002.png?v=1776425223&width=1200",
-    "https://image.chewy.com/catalog/cms/images/KentBlueSeal_HomeFresh_2720x1500_KP1._SX1360__V1725480474_.jpeg",
-    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Produk Perikanan": [
-    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1530053969600-caed2596d242?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1498654200943-1088dd4438ae?auto=format&fit=crop&w=720&q=85"
-  ],
-  "Produk Hewan Peliharaan": [
-    "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1582798358481-d199fb7347bb?auto=format&fit=crop&w=720&q=85",
-    "https://images.unsplash.com/photo-1545249390-6b1878e5f3f4?auto=format&fit=crop&w=720&q=85"
-  ]
+const DEMO_PRODUCT_IMAGE_URLS = {
+  mulch: "https://down-id.img.susercontent.com/file/id-11134207-822wr-mol2m7e3v6yz61",
+  fertilizer: "https://distribution-branding.pupuk-indonesia.com/landingpage/assets/images/distribusiaset/mixproduct.png",
+  seedlings: "https://down-id.img.susercontent.com/file/id-11134207-8224q-mk0wmfe2oe84bf",
+  gardenTools: "https://down-id.img.susercontent.com/file/id-11134207-8224w-mgdfub6r2sju33",
+  polybags: "https://down-my.img.susercontent.com/file/5585483073e0e9a4427be88f992c4dda",
+  seedTray: "https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full/catalog-image/97/MTA-183075170/br-m036969-06838_pot-tray-semai-benih-bibit-tanaman-per-5-pcs-tray-tanam-bibit-sayuran-tray-semai-isi-200-lubang_full01-f9c2cccf.webp",
+  poultryFeed: "https://down-id.img.susercontent.com/file/id-11134207-8224t-mg2rskejnn6462",
+  branFeed: "https://down-id.img.susercontent.com/file/id-11134207-7rbkc-m97mdpzx02jx18",
+  fishFeed: "https://down-id.img.susercontent.com/file/id-11134207-8224v-mk21x8md9ukkd2",
+  petSupplies: "https://www.serbetciplastik.com/uploads/2025/01/evcil-hayvan-urunleri-1.png",
+  plants: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85",
+  pottingSoil: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
 };
+
+function demoProductImage(name) {
+  const value = String(name || "").toLocaleLowerCase("id-ID");
+  if (/mulsa/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.mulch;
+  if (/^pupuk|kapur pertanian/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.fertilizer;
+  if (/benih|bibit/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.seedlings;
+  if (/cangkul|sekop|sprayer|gunting pangkas|selang air|gembor|garpu tanam|sarung tangan kebun/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.gardenTools;
+  if (/polybag/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.polybags;
+  if (/tray semai/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.seedTray;
+  if (/pot plastik/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.pottingSoil;
+  if (/pakan ayam|konsentrat sapi|mineral ternak|vitamin unggas|pakan kambing/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.poultryFeed;
+  if (/dedak|jagung giling/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.branFeed;
+  if (/pelet ikan|pakan lele|pakan gurami|pakan nila|probiotik kolam|vitamin ikan|mineral ikan|pakan ikan hias/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.fishFeed;
+  if (/makanan kucing|makanan anjing|pasir kucing|snack kucing|pakan burung|vitamin kucing|shampoo hewan|suplemen burung/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.petSupplies;
+  if (/media tanam/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.pottingSoil;
+  // Untuk bahan perlindungan/nutrisi tanaman, gunakan visual tanaman netral,
+  // bukan foto kemasan bahan kimia yang bisa disalahartikan sebagai produk tertentu.
+  return DEMO_PRODUCT_IMAGE_URLS.plants;
+}
 
 
 /**
@@ -1882,12 +1873,12 @@ export class AuthStore extends DurableObject {
         const promoEligible = ["Benih dan Bibit", "Produk Peternakan", "Produk Perikanan", "Produk Hewan Peliharaan"].includes(category.name);
         const isPromo = promoEligible && index < 3;
         const price = isPromo ? Math.round(basePrice * 0.9 / 100) * 100 : basePrice;
-        const imageOptions = DEMO_PRODUCT_IMAGES[category.name] || [category.image];
+        const productImage = demoProductImage(name);
         demoProducts.push({
           id, sku: "DEMO-SKU-" + String(number).padStart(3, "0"), name, category: category.name,
           price, originalPrice: isPromo ? basePrice : null, discountLabel: isPromo ? "Promo MERTANI" : "",
           isPromo, isDemo: true, unit, stock: 15 + ((number * 7) % 36), weightGrams: unit === "kg" ? 1000 : 500,
-          image: imageOptions[index % imageOptions.length], active: true, rackCategory: category.name, rackMinStock: 3
+          image: productImage, active: true, rackCategory: category.name, rackMinStock: 3
         });
         number += 1;
       }
