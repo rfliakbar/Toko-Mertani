@@ -2,7 +2,7 @@
 'use strict';
 if (window.MertaniFilterToolbar && window.MertaniFilterToolbar.version === 3) return;
 var COLLAPSE_AFTER=100, REVEAL_DELTA=8, TOP_RESET=20, COOLDOWN=250;
-var bars=new Set(), roots=new Map();
+var bars=new Set(), roots=new Map(), transitionHandlers=new Map();
 function visible(el){return !!(el&&el.isConnected&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');}
 function getScrollRoot(el){
  var p=el.parentElement;
@@ -43,7 +43,8 @@ function attachRoot(root,bar){
 function register(bar){
  if(typeof bar==='string')bar=document.querySelector(bar);if(!bar||bars.has(bar))return bar||null;
  bars.add(bar);bar.classList.add('tm-filter-ready');attachRoot(getScrollRoot(bar),bar);
- bar.addEventListener('transitionend',function(e){if(e.target===bar&&e.propertyName==='height'){if(bar.classList.contains('tm-filter-collapsed'))bar.hidden=true;else bar.style.height='';}});
+ var onTransitionEnd=function(e){if(e.target===bar&&e.propertyName==='height'){if(bar.classList.contains('tm-filter-collapsed'))bar.hidden=true;else if(Math.abs(bar.getBoundingClientRect().height-bar.scrollHeight)<2)bar.style.height='';}};
+ bar.addEventListener('transitionend',onTransitionEnd);transitionHandlers.set(bar,onTransitionEnd);
  return bar;
 }
 function syncVisibleBars(){
@@ -73,7 +74,9 @@ function init(){document.querySelectorAll('[data-scroll-filter]').forEach(regist
 function destroy(){
  document.removeEventListener('click',onTabNavigation);
  roots.forEach(function(s,r){if(s.frame)cancelAnimationFrame(s.frame);r.removeEventListener('scroll',s.listener);});
- roots.clear();bars.clear();document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){n.classList.remove('tm-sticky-page-title');});
+ roots.clear();
+ bars.forEach(function(bar){var handler=transitionHandlers.get(bar);if(handler)bar.removeEventListener('transitionend',handler);});
+ transitionHandlers.clear();bars.clear();document.querySelectorAll('.tm-sticky-page-title').forEach(function(n){n.classList.remove('tm-sticky-page-title');});
 }
 window.MertaniFilterToolbar={register:register,init:init,destroy:destroy,syncStickyTitle:syncStickyTitle,version:3};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
