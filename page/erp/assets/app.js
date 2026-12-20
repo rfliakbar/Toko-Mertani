@@ -1739,23 +1739,34 @@
   }
 
   async function loadSession() {
-    if (!EMP) return;
+    const sidebarName = $('sidebar-user-name');
+    const sidebarRole = $('sidebar-user-role');
+    const sidebarEmail = $('sidebar-user-email');
+    const sidebarAvatar = $('sidebar-avatar');
+    const notice = $('session-error') || (() => { const n = document.createElement('p'); n.id = 'session-error'; n.className = 'text-[10px] text-amber-200 px-3 py-2'; const card = document.querySelector('.tm-profile-card'); if (card) card.appendChild(n); return n; })();
+    if (!EMP || typeof EMP.me !== 'function') { notice.textContent = 'Modul autentikasi belum siap. Coba ulangi.'; notice.classList.remove('hidden'); return; }
+    notice.classList.add('hidden');
+    if (sidebarName) sidebarName.textContent = 'Memverifikasi akun…';
+    if (sidebarRole) sidebarRole.textContent = 'Memuat peran…';
+    if (sidebarEmail) sidebarEmail.textContent = 'Memuat email…';
     try {
       const res = await EMP.me();
-      state.user = res.user;
-      const initial = (res.user.name || '?').trim().charAt(0).toUpperCase();
-      const sidebarAvatar = $('sidebar-avatar');
+      const user = res && res.user || {};
+      if (!user.email && !user.name) throw new Error('Respons sesi tidak berisi identitas akun.');
+      state.user = user;
+      const displayName = String(user.name || user.email || 'Pengguna').trim();
+      const initial = displayName.charAt(0).toUpperCase() || 'U';
       if (sidebarAvatar) sidebarAvatar.textContent = initial;
       const sidebarName = $('sidebar-user-name');
-      if (sidebarName) sidebarName.textContent = res.user.name || 'Pengguna';
+      if (sidebarName) sidebarName.textContent = displayName;
       const sidebarRole = $('sidebar-user-role');
-      if (sidebarRole) sidebarRole.textContent = res.user.role_label || res.user.role || 'Akun';
+      if (sidebarRole) sidebarRole.textContent = res.user.role_label || res.user.role || 'Peran belum tersedia';
       const sidebarEmail = $('sidebar-user-email');
-      if (sidebarEmail) sidebarEmail.textContent = res.user.email || '';
+      if (sidebarEmail) sidebarEmail.textContent = res.user.email || 'Email tidak tersedia';
       const welcomeName = $('welcome-name');
-      if (welcomeName) welcomeName.textContent = (res.user.name || 'Pengguna').split(' ')[0];
+      if (welcomeName) welcomeName.textContent = displayName.split(' ')[0];
       const nav = $('nav-karyawan');
-      if (nav) nav.classList.toggle('hidden', res.user.role !== 'owner');
+      if (nav) nav.classList.toggle('hidden', user.role !== 'owner');
       const analyticsNav = $('nav-analitik-ecommerce');
       if (analyticsNav) analyticsNav.classList.toggle('hidden', res.user.role !== 'owner');
     } catch (e) {
@@ -1766,13 +1777,11 @@
         location.replace('/login/?next=' + encodeURIComponent(location.pathname + location.search));
         return;
       }
-      const box = $('session-error');
-      if (box) {
-        box.textContent = 'Gagal memverifikasi sesi. Periksa koneksi lalu muat ulang halaman.';
-        box.classList.remove('hidden');
-      } else {
-        console.error('Verifikasi sesi gagal sementara:', e);
-      }
+      console.error('[ERP] Gagal memuat profil sesi (HTTP/status tidak berisi token):', e && e.status || 'network');
+      if (sidebarName) sidebarName.textContent = 'Profil belum tersedia';
+      if (sidebarRole) sidebarRole.textContent = 'Gagal memverifikasi akun';
+      if (sidebarEmail) sidebarEmail.textContent = 'Periksa koneksi';
+      if (notice) { notice.textContent = 'Profil gagal dimuat. '; const retry = document.createElement('button'); retry.type = 'button'; retry.textContent = 'Coba lagi'; retry.className = 'underline font-bold'; retry.addEventListener('click', loadSession); notice.appendChild(retry); notice.classList.remove('hidden'); }
     }
   }
 
@@ -2194,7 +2203,7 @@
         event.preventDefault();
         logoutButton.disabled = true;
         logoutButton.setAttribute('aria-busy', 'true');
-        location.replace('/logout');
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch((error) => console.warn('[ERP] Logout server gagal; tetap mengarahkan ke login:', error)).finally(() => location.replace('/login/?logged_out=1'));
       });
     }
     await loadSession();
