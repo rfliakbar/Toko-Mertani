@@ -1184,3 +1184,16 @@ html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
 body.tm-shell, body.tm-shell .tm-content, body.tm-shell main { min-width: 0; max-width: 100%; }
 body.tm-shell img, body.tm-shell canvas, body.tm-shell svg { max-width: 100%; }
 body.tm-shell .table-wrap { max-width: 100%; overflow-x: auto; }
+
+
+/* Dashboard: period metadata is plain text inside the operational summary; no blue pill/card. */
+body.tm-shell #period-status { width:auto; min-width:0; margin:.35rem 0 0; padding:0; }
+body.tm-shell #period-status p { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .5rem; padding:0; border:0; border-radius:0; background:transparent; color:#e6f0df; line-height:1.5; }
+body.tm-shell #period-status i { width:12px; height:12px; color:#d4e7bf; flex-shrink:0; }
+body.tm-shell #period-label { color:#fff; }
+body.tm-shell #data-meta { color:#e6f0df; }
+body.tm-shell .weather-period-separator { color:rgba(255,255,255,.65); }
+body.tm-shell .weather-hero { background-color:#6e8649; background-image:linear-gradient(110deg,rgba(110,134,73,.97),rgba(89,113,57,.94)),url("https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=85"); border-color:rgba(255,255,255,.22); box-shadow:0 10px 24px rgba(54,75,31,.16); }
+body.tm-shell .weather-hero .weather-eyebrow { color:#f3f7e9; }
+body.tm-shell .weather-hero .weather-meta { color:#fff; }
+@media(max-width:640px){body.tm-shell #period-status p{font-size:9px;gap:.25rem .4rem}}
