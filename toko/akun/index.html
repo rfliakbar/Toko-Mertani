@@ -28,10 +28,10 @@
           <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
         </nav>
         <div class="header-actions">
-          <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
-          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><i data-lucide="package" width="19" height="19"></i><span class="order-badge hide" data-order-count>0</span></a>
+          <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="8" r="4"/></svg></a>
+          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.3 7.6 7.7 4.5 7.7-4.5M12 21v-8.9"/></svg><span class="order-badge hide" data-order-count>0</span></a>
           <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja">
-            <i data-lucide="shopping-cart" width="19" height="19"></i>
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l2.4 12.2a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6L22 7H5"/></svg>
             <span class="cart-badge hide" data-cart-count>0</span>
           </a>
           <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
@@ -59,7 +59,7 @@
           <section class="panel panel-pad">
             <div style="display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap;">
               <div><h2 style="margin:0 0 6px;font-size:18px;">Profil akun</h2><p style="margin:0;color:var(--muted);font-size:13px;">Informasi akun yang terdaftar di Toko Mertani.</p></div>
-              <button class="btn btn-ghost btn-sm" type="button" id="logoutBtn"><i data-lucide="log-out" width="14" height="14"></i> Keluar</button>
+              
             </div>
             <div class="info-row" style="margin-top:16px;"><i data-lucide="user-round" width="17" height="17"></i><div><strong>Nama akun</strong><span class="info-value" id="profileName">-</span></div></div>
             <div class="info-row"><i data-lucide="phone" width="17" height="17"></i><div><strong>Nomor telepon</strong><span class="info-value" id="profilePhone">-</span></div></div>
@@ -127,6 +127,7 @@
           <p style="font-size:13px;color:var(--muted);">Katalog dapat diakses kapan saja tanpa login.</p>
           <a class="btn btn-primary btn-block" href="/toko/produk/">Lihat Semua Produk</a>
           <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Buka Keranjang</a>
+          <button class="btn btn-danger btn-block" type="button" id="logoutBtn" style="margin-top:10px;border-radius:999px;min-height:46px;">Keluar Akun</button>
           <div class="alert alert-info" style="margin-top:18px;">Status pesanan diperbarui oleh staf toko. Status pembayaran tidak otomatis lunas dari website.</div>
         </aside>
       </div>
