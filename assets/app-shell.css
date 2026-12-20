@@ -1040,3 +1040,120 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
 
 /* The collapsed state clips only during the height transition.
    Expanded filter bars remain overflow-visible so pill strokes and shadows stay intact. */
+
+
+/* Mobile ERP period filters: balanced two-column pills, full-width custom date.
+   Action controls stay in their existing single row; desktop rules are untouched. */
+@media (max-width: 767px) {
+  body.tm-shell #filter-bar[data-scroll-filter] {
+    grid-template-columns: minmax(0, 1fr) 40px 40px !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  body.tm-shell #preset-group.period-segmented {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-flow: row !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.tm-shell #preset-group.period-segmented > [data-preset] {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 40px !important;
+    padding: 8px 12px !important;
+    border-radius: 9999px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    font-size: 11px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+
+  body.tm-shell #preset-group.period-segmented > #filter-custom-btn {
+    grid-column: 1 / -1 !important;
+    justify-content: space-between !important;
+    padding-inline: 14px !important;
+    text-align: left !important;
+  }
+
+  body.tm-shell #preset-group #filter-custom-btn i {
+    width: 14px !important;
+    height: 14px !important;
+    flex: 0 0 14px !important;
+  }
+
+  body.tm-shell #filter-bar[data-scroll-filter] > *,
+  body.tm-shell #filter-bar[data-scroll-filter] > #preset-group,
+  body.tm-shell #filter-bar[data-scroll-filter] > #granularity,
+  body.tm-shell #filter-bar[data-scroll-filter] > #filter-refresh-btn,
+  body.tm-shell #filter-bar[data-scroll-filter] > #export-csv-btn {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body.tm-shell #filter-bar #granularity {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  body.tm-shell #filter-bar #filter-refresh-btn {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+  }
+
+  body.tm-shell #filter-bar #export-csv-btn {
+    grid-column: 3 !important;
+    grid-row: 2 !important;
+    flex: 0 0 40px !important;
+    width: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+  }
+
+  body.tm-shell #period-status {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body.tm-shell #period-status > p {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    row-gap: 3px !important;
+  }
+
+  body.tm-shell #period-status #data-meta {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    overflow-wrap: anywhere !important;
+    white-space: normal !important;
+  }
+}
