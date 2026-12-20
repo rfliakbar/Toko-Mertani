@@ -1169,9 +1169,9 @@ export class AuthStore extends DurableObject {
       `);
       this.ctx.storage.sql.exec(`
         UPDATE shop_orders
-        SET customer_account_name = COALESCE(NULLIF(customer_account_name, ''), name),
-            customer_account_email = COALESCE(NULLIF(customer_account_email, ''), email),
-            customer_account_phone = COALESCE(NULLIF(customer_account_phone, ''), phone)
+        SET customer_account_name = COALESCE(NULLIF(customer_account_name, ''), (SELECT c.name FROM customers c WHERE c.id = shop_orders.customer_id)),
+            customer_account_email = COALESCE(NULLIF(customer_account_email, ''), (SELECT c.email FROM customers c WHERE c.id = shop_orders.customer_id)),
+            customer_account_phone = COALESCE(NULLIF(customer_account_phone, ''), (SELECT c.phone FROM customers c WHERE c.id = shop_orders.customer_id))
         WHERE customer_id IS NOT NULL
       `);
 
