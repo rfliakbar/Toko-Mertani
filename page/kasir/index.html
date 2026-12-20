@@ -2294,13 +2294,7 @@
                     return;
                 }
                 console.error('Validasi sesi POS gagal:', error);
-                if (sessionNotice) return;
-                var notice = document.createElement('div');
-                sessionNotice = notice;
-                notice.setAttribute('role', 'alert');
-                notice.style.cssText = 'position:fixed;z-index:99999;top:12px;left:12px;right:12px;padding:12px 16px;border-radius:10px;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;font:600 14px system-ui;box-shadow:0 4px 20px #0002';
-                notice.textContent = 'Sesi belum berhasil diverifikasi. Periksa koneksi lalu muat ulang. Jika tetap gagal, buka login dan masuk kembali.';
-                document.body.appendChild(notice);
+                // Error jaringan/5xx dicatat di console tanpa menampilkan card peringatan di halaman POS.
             });
     })();
 
