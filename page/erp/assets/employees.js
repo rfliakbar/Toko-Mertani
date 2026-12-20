@@ -11,7 +11,22 @@
       opts.headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
       opts.body = JSON.stringify(opts.body);
     }
-    const res = await fetch(path, opts);
+    // Batasi waktu tunggu agar panel akun tidak terus menampilkan status memuat
+    // jika endpoint sesi/API tidak merespons.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    if (!opts.signal) opts.signal = controller.signal;
+    let res;
+    try {
+      res = await fetch(path, opts);
+    } catch (error) {
+      if (error && error.name === 'AbortError') {
+        throw new Error('Server terlalu lama merespons. Periksa koneksi lalu coba lagi.');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
     let data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
     if (!res.ok) {
