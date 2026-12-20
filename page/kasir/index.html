@@ -53,6 +53,11 @@
     </script>
 
     <style>
+        /* Keep the POS workspace within the viewport on desktop and mobile. */
+        html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+        #kasir-shell, main, .tm-content { min-width: 0; max-width: 100%; }
+        img, canvas, svg { max-width: 100%; }
+
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
