@@ -821,3 +821,38 @@ body.tm-shell .chip.active:active:not(:disabled) {
   }
   body.tm-shell > header[class*="lg:hidden"] [class*="text-agri-300"] { color: #a8bfd1 !important; }
 }
+
+
+/* Dashboard filter auto-collapse. Scoped to the ERP dashboard header controls. */
+body.tm-shell #filter-bar {
+  min-width: 0;
+  max-width: 100%;
+  max-height: 180px;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateY(0);
+  transition: max-height 220ms ease-out, opacity 200ms ease-out, transform 220ms ease-out, flex-basis 220ms ease-out, margin 220ms ease-out;
+}
+body.tm-shell #filter-bar.is-collapsed {
+  max-height: 0;
+  max-width: 0;
+  flex: 0 0 0;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  visibility: hidden;
+}
+body.tm-shell #header-actions { min-width: 0; }
+body.tm-shell #header-actions > #filter-toggle,
+body.tm-shell #header-actions > #export-csv-btn { flex-shrink: 0; }
+@media (max-width: 640px) {
+  body.tm-shell #header-actions { width: 100%; }
+  body.tm-shell #filter-bar { flex: 1 1 100%; }
+  body.tm-shell #filter-bar.is-collapsed { flex-basis: 0; }
+  body.tm-shell #header-actions > div.ml-auto { margin-left: 0; padding-left: 0; border-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.tm-shell #filter-bar,
+  html.reduce-filter-motion body.tm-shell #filter-bar { transition: none !important; }
+}

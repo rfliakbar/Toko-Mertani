@@ -18,6 +18,7 @@
     specificDate: D.dateKey(nowInit),
     granularity: 'auto',
     filterHidden: false,
+    manualOverride: null,
     range: null,
     rangeOverride: null,
     drill: null,
@@ -2024,12 +2025,61 @@
     const bar = $('filter-bar');
     const button = $('filter-toggle');
     const label = $('filter-toggle-label');
-    if (bar) bar.classList.toggle('hidden', state.filterHidden);
+    if (bar) bar.classList.toggle('is-collapsed', state.filterHidden);
     if (button) button.setAttribute('aria-expanded', String(!state.filterHidden));
     if (label) label.textContent = state.filterHidden ? 'Tampilkan filter' : 'Sembunyikan filter';
-    try { localStorage.setItem('agri_erp_filter_hidden', state.filterHidden ? '1' : '0'); } catch (e) { /* localStorage bisa diblokir */ }
   }
 
+  function bindDashboardFilterAutoReveal() {
+    let previousY = Math.max(0, window.scrollY || 0);
+    let upwardAnchorY = previousY;
+    let scrollFrame = 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        const currentY = Math.max(0, window.scrollY || 0);
+        if (currentY <= 20) {
+          state.manualOverride = null;
+          upwardAnchorY = currentY;
+          applyFilterVisibility(false);
+          previousY = currentY;
+          return;
+        }
+
+        if (state.view !== 'dashboard') {
+          previousY = currentY;
+          upwardAnchorY = currentY;
+          return;
+        }
+
+        if (currentY > previousY) {
+          upwardAnchorY = currentY;
+          if (currentY > 100 && state.manualOverride !== true) applyFilterVisibility(true);
+        } else if (currentY < previousY) {
+          if (currentY <= upwardAnchorY - 8 && state.manualOverride !== true) {
+            state.manualOverride = false;
+            applyFilterVisibility(false);
+            upwardAnchorY = currentY;
+          }
+        }
+        previousY = currentY;
+      });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', () => {
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
+    }, { once: true });
+
+    const syncMotionPreference = (event) => {
+      document.documentElement.classList.toggle('reduce-filter-motion', event.matches);
+    };
+    syncMotionPreference(reducedMotion);
+    reducedMotion.addEventListener?.('change', syncMotionPreference);
+  }
   function bindControls() {
     const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
     const customButton = document.querySelector('#preset-group [data-preset="custom"]');
@@ -2086,12 +2136,14 @@
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
     if (state.preset === 'custom') showCustomBar(true); else showCustomBar(false);
 
-    let savedFilterHidden = false;
-    try { savedFilterHidden = localStorage.getItem('agri_erp_filter_hidden') === '1'; } catch (e) { /* abaikan */ }
-    applyFilterVisibility(savedFilterHidden);
+    state.manualOverride = null;
+    applyFilterVisibility(false);
     $('filter-toggle')?.addEventListener('click', () => {
-      applyFilterVisibility(!state.filterHidden);
+      const nextHidden = !state.filterHidden;
+      state.manualOverride = nextHidden ? true : false;
+      applyFilterVisibility(nextHidden);
     });
+    bindDashboardFilterAutoReveal();
 
     $('granularity').addEventListener('change', (e) => {
       state.granularity = e.target.value;
