@@ -4658,8 +4658,18 @@ async function handleApi(request, env, url) {
 
   if (path === "/api/auth/logout" && method === "POST") {
     const token = readCookie(request.headers.get("Cookie"), STAFF_COOKIE_NAME);
-    await store.destroySession(token);
-    return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url, STAFF_COOKIE_NAME) });
+    // Cookie tetap dihapus walaupun penyimpanan sesi sedang tidak tersedia.
+    // Ini mencegah pengguna terkunci di halaman Kasir saat proses logout.
+    try {
+      await store.destroySession(token);
+    } catch (error) {
+      console.error("Gagal menghapus sesi staf saat logout:", error);
+    }
+    return json(
+      { ok: true },
+      200,
+      { "Set-Cookie": clearCookie(url, STAFF_COOKIE_NAME) },
+    );
   }
 
   if (path === "/api/auth/me" && method === "GET") {
