@@ -53,7 +53,25 @@
     </div>
   </header>
 
-  <section class="page-head">
+  <style>
+    .page-head-akun { position:relative; isolation:isolate; overflow:hidden; }
+    .page-head-akun::before {
+      content:""; position:absolute; z-index:-1; top:0; right:0; bottom:0;
+      width:min(58%,760px);
+      background-image:linear-gradient(90deg,#174C35 0%,rgba(23,76,53,.78) 22%,rgba(23,76,53,.18) 100%),url("/toko/assets/foto-header-akun.webp");
+      background-size:cover; background-position:center 48%; background-repeat:no-repeat;
+      opacity:.72; pointer-events:none;
+      -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 28%,#000 100%);
+      mask-image:linear-gradient(90deg,transparent 0%,#000 28%,#000 100%);
+    }
+    .page-head-akun > .container { position:relative; z-index:1; }
+    @media (max-width:760px) {
+      .page-head-akun { padding:34px 0 38px; }
+      .page-head-akun::before { width:76%; opacity:.38; background-position:62% center; }
+      .page-head-akun h1,.page-head-akun p,.page-head-akun .eyebrow { position:relative; }
+    }
+  </style>
+  <section class="page-head page-head-akun">
     <div class="container"><span class="eyebrow"><i data-lucide="user-round" width="14" height="14"></i> Pelanggan</span><h1>Akun saya</h1><p>Profil pelanggan, riwayat pesanan, dan status terkini.</p></div>
   </section>
 
