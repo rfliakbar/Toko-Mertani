@@ -1325,16 +1325,23 @@ class D1Store {
   }
 
   async seedOwner() {
-    const existing = await this._q("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
-    if (existing.length) return;
-
     const email = normalizeEmail(this.env.INITIAL_OWNER_EMAIL || "admin@tokotani.id");
-    const configuredOwner = (await this._q("SELECT id FROM users WHERE lower(email) = ? LIMIT 1", email))[0];
     const now = Date.now();
+
+    // Prioritaskan akun pemilik yang ditetapkan konfigurasi, meskipun database
+    // sudah berisi akun ber-role owner lain. Jika tidak, email pemilik utama
+    // bisa tetap ber-role karyawan dan API /api/auth/me menampilkan profil salah.
+    const configuredOwner = (await this._q("SELECT id, role FROM users WHERE lower(email) = ? LIMIT 1", email))[0];
     if (configuredOwner) {
-      await this._r("UPDATE users SET role = 'owner', updated_at = ? WHERE id = ?", now, configuredOwner.id);
+      if (configuredOwner.role !== "owner") {
+        await this._r("UPDATE users SET role = 'owner', updated_at = ? WHERE id = ?", now, configuredOwner.id);
+      }
       return;
     }
+
+    // Jangan membuat akun pemilik duplikat bila sudah ada pemilik terdaftar.
+    const existing = await this._q("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
+    if (existing.length) return;
 
     const password = this.env.INITIAL_OWNER_PASSWORD || "admin123";
     await this._r(
