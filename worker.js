@@ -1608,9 +1608,22 @@ export class AuthStore extends DurableObject {
     return { ok: true, ticket: this.getSupportTicket(id, customer.id, false) };
   }
 
+  getSupportAttachment(id, customerId = "", staff = false) {
+    const row = this.ctx.storage.sql.exec(
+      "SELECT customer_id, attachment_data, attachment_mime, attachment_name FROM support_tickets WHERE id = ? LIMIT 1",
+      String(id)
+    ).toArray()[0];
+    if (!row || (!staff && row.customer_id !== customerId) || !row.attachment_data) return null;
+    return { dataBase64: row.attachment_data, mimeType: row.attachment_mime, name: row.attachment_name };
+  }
+
   getSupportTicket(id, customerId = "", staff = false) {
     const row = this.ctx.storage.sql.exec(
-      "SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, attachment_mime, attachment_name, created_at, updated_at FROM support_tickets WHERE id = ? LIMIT 1",
+      `SELECT t.id, t.code, t.customer_id, t.order_id, t.order_code, t.category, t.subject, t.description,
+              t.status, t.rejection_reason, t.attachment_mime, t.attachment_name, t.created_at, t.updated_at,
+              c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone
+       FROM support_tickets t LEFT JOIN customers c ON c.id = t.customer_id
+       WHERE t.id = ? LIMIT 1`,
       String(id)
     ).toArray()[0];
     if (!row || (!staff && row.customer_id !== customerId)) return null;
@@ -1623,7 +1636,10 @@ export class AuthStore extends DurableObject {
 
   listSupportTickets(customerId = "", staff = false) {
     const rows = staff
-      ? this.ctx.storage.sql.exec("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets ORDER BY updated_at DESC LIMIT 300").toArray()
+      ? this.ctx.storage.sql.exec(`SELECT t.id, t.code, t.customer_id, t.order_id, t.order_code, t.category, t.subject, t.description,
+          t.status, t.rejection_reason, t.created_at, t.updated_at, c.name AS customer_name, c.email AS customer_email
+          FROM support_tickets t LEFT JOIN customers c ON c.id = t.customer_id
+          ORDER BY t.updated_at DESC LIMIT 300`).toArray()
       : this.ctx.storage.sql.exec("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 100", customerId).toArray();
     return rows;
   }
@@ -4702,6 +4718,18 @@ async function handleApi(request, env, url) {
     return json({ ticket: result.ticket }, 201, { "Cache-Control": "no-store" });
   }
 
+  const customerTicketAttachmentMatch = path.match(/^\/api\/customer\/tickets\/([^/]+)\/attachment$/);
+  if (customerTicketAttachmentMatch && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const attachment = store.getSupportAttachment(decodeURIComponent(customerTicketAttachmentMatch[1]), user.id, false);
+    if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
+    return new Response(base64ToBytes(attachment.dataBase64), {
+      status: 200,
+      headers: { "Content-Type": attachment.mimeType, "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(attachment.name), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+    });
+  }
+
   const customerTicketMatch = path.match(/^\/api\/customer\/tickets\/([^/]+)$/);
   if (customerTicketMatch && method === "GET") {
     const { user, response } = await requireRole(request, env, ["customer"]);
@@ -4724,6 +4752,18 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     return json({ tickets: store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
+  }
+
+  const staffTicketAttachmentMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/attachment$/);
+  if (staffTicketAttachmentMatch && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    const attachment = store.getSupportAttachment(decodeURIComponent(staffTicketAttachmentMatch[1]), "", true);
+    if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
+    return new Response(base64ToBytes(attachment.dataBase64), {
+      status: 200,
+      headers: { "Content-Type": attachment.mimeType, "Content-Disposition": "inline; filename*=UTF-8''" + encodeURIComponent(attachment.name), "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+    });
   }
 
   const staffTicketMatch = path.match(/^\/api\/support\/tickets\/([^/]+)$/);
