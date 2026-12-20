@@ -51,6 +51,50 @@ const ROLE_LABEL = {
 
 const CUSTOMER_LANDING = "/toko/";
 
+const DEMO_PRODUCT_IMAGES = {
+  "Produk Pertanian": [
+    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Pupuk": [
+    "https://product.hstatic.net/200000153235/product/peacock_35kg_-_bktu62_-_phc-bkpc1_6bb490a82e63424a906d1f096509f9e0_master.jpg",
+    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Benih dan Bibit": [
+    "https://static.wixstatic.com/media/1701f6_c92e4dc79c3e4640ad204e6d9cbd496f~mv2.png/v1/fit/w_625%2Ch_493%2Cq_90/file.png",
+    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Peralatan Pertanian": [
+    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1523348837708-15d4a09cfac2?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Perlengkapan Pertanian": [
+    "https://images.unsplash.com/photo-1497250681960-ef046c08a56e?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Produk Peternakan": [
+    "https://millbryhill.co.uk/cdn/shop/files/MH-Poultry-Feeds-002.png?v=1776425223&width=1200",
+    "https://image.chewy.com/catalog/cms/images/KentBlueSeal_HomeFresh_2720x1500_KP1._SX1360__V1725480474_.jpeg",
+    "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Produk Perikanan": [
+    "https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1530053969600-caed2596d242?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1498654200943-1088dd4438ae?auto=format&fit=crop&w=720&q=85"
+  ],
+  "Produk Hewan Peliharaan": [
+    "https://images.unsplash.com/photo-1589924691995-400dc9ecc119?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1582798358481-d199fb7347bb?auto=format&fit=crop&w=720&q=85",
+    "https://images.unsplash.com/photo-1545249390-6b1878e5f3f4?auto=format&fit=crop&w=720&q=85"
+  ]
+};
+
+
 /**
  * Metode bayar yang memang sudah dikenal sistem kasir/ERP.
  * Tidak ada gateway pembayaran online yang diaktifkan otomatis: status
