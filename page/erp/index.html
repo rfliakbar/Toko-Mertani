@@ -33,7 +33,7 @@
     }
   };
 </script>
-<link rel="stylesheet" href="assets/styles.css?v=20261220-1">
+<link rel="stylesheet" href="assets/styles.css?v=20261220-2">
 <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
 <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-3">
 <meta name="robots" content="noindex, nofollow">
@@ -135,7 +135,7 @@
           <span id="filter-toggle-label">Sembunyikan filter</span>
         </button>
 
-        <div id="filter-bar" data-scroll-filter data-filter-toggle="#filter-toggle" data-filter-layout="inline" class="flex flex-wrap items-center gap-2">
+        <div id="filter-bar" data-scroll-filter data-filter-toggle="#filter-toggle" data-filter-layout="inline" data-scroll-down-threshold="1" data-scroll-up-threshold="8" data-scroll-collapse-after="100" data-scroll-top-reset="20" data-scroll-cooldown="100" class="flex flex-wrap items-center gap-2">
           <div class="period-segmented" id="preset-group" role="group" aria-label="Pilih periode dashboard">
             <button type="button" data-preset="day" class="chip" aria-pressed="false">Hari Ini</button>
             <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
@@ -998,7 +998,7 @@
   </footer>
 </div>
 
-<script src="/assets/filter-toolbar.js?v=20261220-1"></script>
+<script src="/assets/filter-toolbar.js?v=20261220-2"></script>
 <script src="assets/data.js?v=20261219-1"></script>
 <script src="assets/ai.js"></script>
 <script src="assets/employees.js"></script>
