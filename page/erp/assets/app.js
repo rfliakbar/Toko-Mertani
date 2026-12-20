@@ -2030,20 +2030,35 @@
     if (label) label.textContent = state.filterHidden ? 'Tampilkan filter' : 'Sembunyikan filter';
   }
 
+  function getDashboardScrollTop() {
+    const content = document.querySelector('.tm-content');
+    if (content) {
+      const overflowY = window.getComputedStyle(content).overflowY;
+      const contentIsScroller = (overflowY === 'auto' || overflowY === 'scroll') &&
+        content.scrollHeight > content.clientHeight;
+      if (contentIsScroller) return Math.max(0, content.scrollTop || 0);
+    }
+    return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
+  }
+
   function bindDashboardFilterAutoReveal() {
-    let previousY = Math.max(0, window.scrollY || 0);
-    let upwardAnchorY = previousY;
+    let previousY = getDashboardScrollTop();
+    let upwardDistance = 0;
     let scrollFrame = 0;
+    const contentScroller = document.querySelector('.tm-content');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+    // Pada desktop, .tm-content adalah scroll container. Pada layar kecil,
+    // halaman memakai window/document sebagai scroll container.
     const onScroll = () => {
       if (scrollFrame) return;
       scrollFrame = window.requestAnimationFrame(() => {
         scrollFrame = 0;
-        const currentY = Math.max(0, window.scrollY || 0);
+        const currentY = getDashboardScrollTop();
+
         if (currentY <= 20) {
           state.manualOverride = null;
-          upwardAnchorY = currentY;
+          upwardDistance = 0;
           applyFilterVisibility(false);
           previousY = currentY;
           return;
@@ -2051,18 +2066,26 @@
 
         if (state.view !== 'dashboard') {
           previousY = currentY;
-          upwardAnchorY = currentY;
+          upwardDistance = 0;
           return;
         }
 
-        if (currentY > previousY) {
-          upwardAnchorY = currentY;
-          if (currentY > 100 && state.manualOverride !== true) applyFilterVisibility(true);
-        } else if (currentY < previousY) {
-          if (currentY <= upwardAnchorY - 8 && state.manualOverride !== true) {
-            state.manualOverride = false;
+        const delta = currentY - previousY;
+        if (state.manualOverride !== null) {
+          // Pilihan manual dipertahankan sampai pengguna kembali ke paling atas.
+          previousY = currentY;
+          upwardDistance = 0;
+          return;
+        }
+
+        if (delta > 0) {
+          upwardDistance = 0;
+          if (currentY > 100) applyFilterVisibility(true);
+        } else if (delta < 0) {
+          upwardDistance += Math.abs(delta);
+          if (upwardDistance >= 8) {
             applyFilterVisibility(false);
-            upwardAnchorY = currentY;
+            upwardDistance = 0;
           }
         }
         previousY = currentY;
@@ -2075,13 +2098,21 @@
     const cleanup = () => {
       if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       window.removeEventListener('scroll', onScroll);
+      contentScroller?.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', cleanup);
+      window.removeEventListener('resize', onScroll);
       reducedMotion.removeEventListener?.('change', syncMotionPreference);
     };
 
+    // Dengarkan keduanya agar perubahan breakpoint/responsive tetap terlayani.
     window.addEventListener('scroll', onScroll, { passive: true });
+    contentScroller?.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('pagehide', cleanup, { once: true });
     syncMotionPreference(reducedMotion);
     reducedMotion.addEventListener?.('change', syncMotionPreference);
+
+    if (previousY > 100 && state.view === 'dashboard') applyFilterVisibility(true);
   }
   function bindControls() {
     const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
@@ -2142,8 +2173,14 @@
     state.manualOverride = null;
     applyFilterVisibility(false);
     $('filter-toggle')?.addEventListener('click', () => {
+      // Di posisi paling atas filter wajib tetap terlihat.
+      if (getDashboardScrollTop() <= 20) {
+        state.manualOverride = null;
+        applyFilterVisibility(false);
+        return;
+      }
       const nextHidden = !state.filterHidden;
-      state.manualOverride = nextHidden ? true : false;
+      state.manualOverride = nextHidden;
       applyFilterVisibility(nextHidden);
     });
     bindDashboardFilterAutoReveal();
