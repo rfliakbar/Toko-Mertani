@@ -341,8 +341,7 @@
     return '<article class="product-card">' +
       '<div class="product-media">' +
         '<img src="' + esc(imageOf(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
-        (product.isDemo === true ? '<span class="category-tag" style="position:absolute;top:10px;left:10px;background:#eef2ff;color:#3730a3;z-index:1;">DEMO</span>' : '') +
-        (product.isPromo === true ? '<span class="category-tag" style="position:absolute;top:10px;right:10px;background:#fff1e8;color:#b54708;z-index:1;">PROMO</span>' : '') +
+        (product.isPromo === true && Number(product.originalPrice) > Number(product.price) ? '<span class="category-tag" style="position:absolute;top:10px;right:10px;background:#dc2626;color:#fff;z-index:1;font-weight:800;">DISKON ' + Math.round((1 - Number(product.price) / Number(product.originalPrice)) * 100) + '%</span>' : '') +
         (out ? '<div class="out-overlay">STOK HABIS</div>' : '') +
       '</div>' +
       '<div class="product-body">' +
