@@ -1758,9 +1758,9 @@
       if (nav) nav.classList.toggle('hidden', res.user.role !== 'owner');
       const analyticsNav = $('nav-analitik-ecommerce');
       if (analyticsNav) analyticsNav.classList.toggle('hidden', res.user.role !== 'owner');
-      $('logoutBtn').onclick = async () => {
-        try { await EMP.logout(); } catch (e) { /* tetap keluar secara lokal */ }
-        location.replace('/login/');
+      $('logoutBtn').onclick = () => {
+        // Worker menghapus sesi/cookie server-side sebelum redirect login.
+        location.replace('/logout');
       };
     } catch (e) {
       // Hanya sesi yang benar-benar ditolak (401) yang memaksa login ulang.
