@@ -297,7 +297,7 @@
     var link = document.createElement('link');
     link.id = STYLE_ID;
     link.rel = 'stylesheet';
-    link.href = '/assets/product-tour.css?v=20261219-1';
+    link.href = '/assets/product-tour.css?v=20261220-2';
     document.head.appendChild(link);
   }
 
