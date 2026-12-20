@@ -44,9 +44,17 @@ const ROLE_LANDING = {
 const ROLE_LABEL = {
   owner: "Pemilik",
   cashier: "Kasir",
-  warehouse: "Karyawan",
+  warehouse: "Gudang",
   customer: "Customer",
 };
+
+// Role mapping is resolved server-side from the authenticated D1 staff record.
+// It never trusts localStorage and does not create or alter account credentials.
+const STAFF_EMAIL_ROLE_MAP = Object.freeze({
+  "admin@tokotani.id": "owner",
+  "kasir@gmail.com": "cashier",
+  "gudang@gmail.com": "warehouse",
+});
 
 const CUSTOMER_LANDING = "/toko/";
 
@@ -393,16 +401,17 @@ async function verifyPassword(password, stored) {
 
 function publicUser(row) {
   if (!row) return null;
+  const role = STAFF_EMAIL_ROLE_MAP[normalizeEmail(row.email)] || row.role;
   return {
     id: row.id,
     name: row.name,
     email: row.email,
-    role: row.role,
-    role_label: ROLE_LABEL[row.role] || row.role,
+    role,
+    role_label: ROLE_LABEL[role] || role,
     active: Boolean(row.active),
     created_at: row.created_at,
     updated_at: row.updated_at,
-    redirect: ROLE_LANDING[row.role] || "/login/",
+    redirect: ROLE_LANDING[role] || "/login/",
   };
 }
 
@@ -615,7 +624,7 @@ function allowedRolesFor(pathname) {
   if (pathname === "/page/erp/support.html") return ["owner", "cashier"];
   if (isUnder("/page/erp")) return ["owner"];
   if (isUnder("/page/kasir")) return ["owner", "cashier", "warehouse"];
-  if (isUnder("/page/gudang")) return ["owner", "warehouse"];
+  if (isUnder("/page/gudang")) return ["owner", "cashier", "warehouse"];
   if (isUnder("/page/admin")) return ["owner"];
   if (isUnder("/page/analytics")) return ["owner"];
   return null;
@@ -5050,7 +5059,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/weather/status" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const locationKey = await store.weatherLocationKey();
     const latest = await store.latestWeatherSnapshot(locationKey);
@@ -5066,7 +5075,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/weather/adjustments" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const productId = cleanText(url.searchParams.get("productId") || url.searchParams.get("product_id") || "", 120);
     return json({ adjustments: await store.listSafetyAdjustments(productId, Number(url.searchParams.get("limit")) || 50) });
@@ -5094,7 +5103,7 @@ async function handleApi(request, env, url) {
   const purchaseActionMatch = path.match(/^\/api\/purchases\/([^/]+)\/(verify|reject)$/);
 
   if (path === "/api/purchases" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const result = await store.listPurchases({
       q: url.searchParams.get("q") || "",
@@ -5109,7 +5118,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/purchases" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const idempotencyKey = cleanText(request.headers.get("Idempotency-Key") || request.headers.get("idempotency-key") || "", 200);
@@ -5120,7 +5129,7 @@ async function handleApi(request, env, url) {
   }
 
   if (purchaseDetailMatch && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const purchase = await store.getPurchase(decodeURIComponent(purchaseDetailMatch[1]));
     if (!purchase) return json({ error: "Bukti pembelian tidak ditemukan." }, 404);
@@ -5128,7 +5137,7 @@ async function handleApi(request, env, url) {
   }
 
   if (purchaseAttachmentMatch && method === "GET" && purchaseAttachmentMatch[2]) {
-    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const row = await store.getPurchaseAttachment(decodeURIComponent(purchaseAttachmentMatch[1]), decodeURIComponent(purchaseAttachmentMatch[2]));
     if (!row) return json({ error: "Lampiran tidak ditemukan." }, 404);
@@ -5146,7 +5155,7 @@ async function handleApi(request, env, url) {
   }
 
   if (purchaseAttachmentMatch && method === "POST" && !purchaseAttachmentMatch[2]) {
-    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const result = await store.addPurchaseAttachment(user, decodeURIComponent(purchaseAttachmentMatch[1]), body || {});
@@ -5530,7 +5539,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/catalog" && method === "PUT") {
-    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     let products = body.products;
@@ -5550,7 +5559,7 @@ async function handleApi(request, env, url) {
   /* ---------------- Penjualan Kasir (satu database dengan katalog) ---------------- */
 
   if (path === "/api/pos/sales" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     const result = await store.recordPosSale(user, await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5559,20 +5568,20 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/transactions" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     // URLSearchParams tidak bisa dikirim lewat RPC Durable Object; kirim objek biasa.
     return json(await store.listTransactions(Object.fromEntries(url.searchParams.entries())));
   }
 
   if (path === "/api/customers" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     return json({ customers: await store.listPosCustomers() });
   }
 
   if (path === "/api/customers" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     const result = await store.createPosCustomer(await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
