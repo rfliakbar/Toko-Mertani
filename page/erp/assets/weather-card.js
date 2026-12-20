@@ -2,12 +2,14 @@
   const $ = (id) => document.getElementById(id);
   const iconFor = (description) => {
     const text = String(description || "").toLowerCase();
-    if (/petir|thunder/.test(text)) return "⛈";
-    if (/hujan|rain/.test(text)) return "🌧";
-    if (/kabut|asap|mist|fog/.test(text)) return "🌫";
-    if (/cerah|sunny/.test(text)) return "☀";
-    if (/berawan|cloud/.test(text)) return "☁";
-    return "🌤";
+    if (/petir|thunder|badai/.test(text)) return "⛈️";
+    if (/hujan lebat|heavy rain/.test(text)) return "🌧️";
+    if (/hujan|rain/.test(text)) return "🌦️";
+    if (/kabut|asap|mist|fog/.test(text)) return "🌫️";
+    if (/cerah berawan|berawan tebal|mostly cloudy/.test(text)) return "🌥️";
+    if (/cerah|clear|sunny/.test(text)) return "☀️";
+    if (/berawan|cloud/.test(text)) return "☁️";
+    return "🌤️";
   };
   const wibTime = (value) => {
     const date = new Date(value);
