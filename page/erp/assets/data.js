@@ -610,6 +610,73 @@
     return sale;
   }
 
+  async function syncServerSales() {
+    const response = await fetch('/api/transactions?limit=100&page=1', {
+      credentials: 'same-origin', cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('Gagal mengambil transaksi server (' + response.status + ').');
+    const first = await response.json();
+    const pages = Math.min(30, Math.max(1, Number(first.pages) || 1));
+    const batches = [Array.isArray(first.transactions) ? first.transactions : []];
+    for (let page = 2; page <= pages; page += 1) {
+      const res = await fetch('/api/transactions?limit=100&page=' + page, {
+        credentials: 'same-origin', cache: 'no-store'
+      });
+      if (!res.ok) throw new Error('Gagal mengambil halaman transaksi ' + page + '.');
+      const payload = await res.json();
+      batches.push(Array.isArray(payload.transactions) ? payload.transactions : []);
+    }
+
+    const d = get();
+    const existing = new Map(d.sales.filter((sale) => sale.serverId).map((sale) => [sale.serverId, sale]));
+    let added = 0;
+    batches.flat().forEach((tx) => {
+      if (!tx || !tx.id || existing.has(String(tx.id))) return;
+      const items = (Array.isArray(tx.items) ? tx.items : []).map((item) => ({
+        sku: String(item.sku || item.id || ''),
+        name: item.name || item.productName || item.sku || 'Produk',
+        category: item.category || 'Lainnya',
+        qty: Number(item.qty) || 0,
+        price: Number(item.price) || 0,
+        cost: Number(item.cost) || 0
+      })).filter((item) => item.qty > 0);
+      if (!items.length) return;
+      const subtotal = Number(tx.subtotal) || items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const discount = Number(tx.discount) || 0;
+      const tax = Number(tx.tax) || 0;
+      const total = Number(tx.total) || Math.max(0, subtotal - discount + tax);
+      const ts = tx.createdAt || new Date().toISOString();
+      const sale = {
+        id: 'SLS-SERVER-' + String(tx.id),
+        serverId: String(tx.id),
+        invoice: tx.code || tx.id,
+        ts: new Date(ts).toISOString(),
+        items, subtotal, discount, discountPct: subtotal ? discount / subtotal * 100 : 0,
+        tax, total,
+        hpp: items.reduce((sum, item) => sum + item.cost * item.qty, 0),
+        payment: tx.payment || 'unknown',
+        paymentLabel: tx.paymentLabel || tx.payment || 'Tidak diketahui',
+        paymentFee: 0,
+        cashier: tx.cashier || (tx.channel === 'online' ? 'Toko Online' : 'Kasir'),
+        channel: tx.channel || 'offline',
+        source: 'server'
+      };
+      d.sales.push(sale);
+      existing.set(String(tx.id), sale);
+      added += 1;
+    });
+    if (added) {
+      d.sales.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+      const syncAt = new Date().toISOString();
+      d.settings.lastKasirSync = syncAt;
+      d.settings.lastSyncAt = syncAt;
+      log('Kasir', added + ' transaksi disinkronkan dari server ke ERP.');
+      save();
+      dispatchUpdate('sale');
+    }
+    return { total: batches.flat().length, added };
+  }
+
   function recordStockAdjust(sku, qty, type, note) {
     const d = get();
     const p = d.products.find((x) => x.sku === sku);
@@ -715,7 +782,7 @@
     salesIn, expensesIn, purchasesIn, stockMovesIn,
     summarize, series, topProducts, categoryMix, paymentMix,
     stockStatus, monthlyFinancials,
-    recordExternalSale, recordStockAdjust, upsertProduct, connectRealtime,
+    recordExternalSale, syncServerSales, recordStockAdjust, upsertProduct, connectRealtime,
     syncExternalSources,
     exportSnapshot,
     rupiah, rupiahShort, num, dateKey, monthKey,
