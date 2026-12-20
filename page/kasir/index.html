@@ -2269,7 +2269,19 @@
                 var name = user.name || 'Kasir';
                 var role = user.role_label || user.role || 'Kasir';
                 var erpReturn = document.getElementById('owner-erp-return');
-                if (erpReturn && user.role === 'owner') erpReturn.classList.remove('hidden');
+                if (erpReturn && user.role === 'owner') {
+                    erpReturn.classList.remove('hidden');
+                    fetch('/api/demo/seed', { method: 'POST', credentials: 'same-origin', cache: 'no-store' })
+                        .then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.json(); })
+                        .then(function (result) {
+                            if (result && result.ok) {
+                                if (typeof loadBackendCatalog === 'function') loadBackendCatalog();
+                                if (typeof loadPosCustomers === 'function') loadPosCustomers();
+                                console.info('Data demo MERTANI siap:', result);
+                            }
+                        })
+                        .catch(function (error) { console.warn('Inisialisasi data demo dilewati:', error); });
+                }
                 var customerReports = document.getElementById('owner-customer-reports');
                 if (customerReports) {
                     var reportRole = String(user.role || '').toLowerCase();
