@@ -112,9 +112,6 @@
       <h1 class="brand-display text-6xl xl:text-7xl text-white">
         SATU PINTU,<br><span style="color:#9BBA4F">DUA PERAN.</span>
       </h1>
-      <p class="mt-4 text-sm text-[#B6E6FA] leading-relaxed">
-        Customer berbelanja dan melacak pesanan. Staf dan pemilik mengelola operasional toko dari tautan yang sama.
-      </p>
       <div class="mt-6 pt-5 border-t border-white/15 space-y-2 text-[12px] font-medium text-[#B6E6FA]">
         <p class="flex items-center gap-2"><i data-lucide="store" class="w-4 h-4 text-[#9BBA4F]"></i> Customer: masuk dengan email pribadi</p>
         <p class="flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-[#9BBA4F]"></i> Admin: <span class="font-mono text-[11px] text-white">@tokotani.id</span></p>
@@ -297,13 +294,11 @@
       <div id="wmsEntryHeading" class="hide mb-5">
         <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#054d28]"><i data-lucide="warehouse" class="w-4 h-4"></i> Akses Mertani Stock</span>
         <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-[#0e0f0c]">Manajemen Gudang &amp; Kapasitas Rak Toko Mertani</h1>
-        <p class="mt-2 text-sm leading-relaxed text-[#454745]">Masuk dengan akun staf yang memiliki akses ke modul gudang.</p>
       </div>
 
       <div id="posEntryHeading" class="hide mb-5">
         <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#054d28]"><i data-lucide="scan-line" class="w-4 h-4"></i> Akses Mertani POS</span>
         <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-[#0e0f0c]">Penjualan &amp; Kasir Toko Mertani</h1>
-        <p class="mt-2 text-sm leading-relaxed text-[#454745]">Masuk dengan akun Pemilik atau Karyawan.</p>
       </div>
 
       <!-- sudah login -->
@@ -355,9 +350,6 @@
             <span class="text-[11.5px] font-bold text-slate-600">Email</span>
             <input id="loginEmail" name="email" type="email" required autocomplete="email" placeholder="nama@email.com"
               class="field mt-1">
-            <span id="loginEmailHelp" class="text-[10.5px] text-slate-400 mt-1 flex items-center gap-1">
-              <i data-lucide="info" class="w-3 h-3"></i> Akun pemilik/karyawan dikelola di menu <span class="font-bold">Manajemen Karyawan</span> ERP
-            </span>
           </label>
           <label class="block">
             <span class="text-[11.5px] font-bold text-slate-600">Password</span>
@@ -512,10 +504,6 @@
     // Hapus dropdown jenis akun di halaman login POS; backend mendeteksi role otomatis.
     const accountTypeField = $('accountTypeField');
     if (accountTypeField) accountTypeField.remove();
-    const loginEmailHelp = $('loginEmailHelp');
-    if (loginEmailHelp) {
-      loginEmailHelp.innerHTML = '<i data-lucide="info" class="w-3 h-3"></i> Email akun Pemilik dan Karyawan dikelola melalui menu <span class="font-bold">Manajemen Karyawan</span> ERP.';
-    }
     $('loginHelp').classList.add('hide');
     $('posLoginHelp').classList.remove('hide');
   } else if (isErpEntry) {
