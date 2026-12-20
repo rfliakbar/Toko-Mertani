@@ -5003,6 +5003,52 @@ async function handleApi(request, env, url) {
     }, 200, { "Cache-Control": "no-store" });
   }
 
+  // Public BMKG forecast proxy for the ERP dashboard. Cache 20 minutes and retain stale data on upstream failures.
+  if (path === "/api/weather/bmkg" && method === "GET") {
+    const adm4 = cleanText(url.searchParams.get("adm4") || "33.07.09.1020", 20);
+    if (adm4 !== "33.07.09.1020") return json({ error: "Kode wilayah BMKG tidak diizinkan." }, 400);
+    const cacheUrl = new URL("https://weather-cache.toko-mertani.local/api/weather/bmkg?adm4=33.07.09.1020");
+    const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+    const cache = caches.default;
+    const cached = await cache.match(cacheKey);
+    if (cached) {
+      const cachedAt = Number(cached.headers.get("X-Weather-Cached-At") || 0);
+      if (Date.now() - cachedAt < 20 * 60 * 1000) {
+        const headers = new Headers(cached.headers);
+        headers.set("X-Weather-Cache", "HIT");
+        return new Response(cached.body, { status: 200, headers });
+      }
+    }
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+      let upstream;
+      try {
+        upstream = await fetch("https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=33.07.09.1020", {
+          signal: controller.signal,
+          headers: { "Accept": "application/json", "User-Agent": "Toko-Mertani-ERP/1.0" },
+        });
+      } finally { clearTimeout(timeout); }
+      if (!upstream.ok) throw new Error("BMKG HTTP " + upstream.status);
+      const data = await upstream.json();
+      if (!data || !data.lokasi || !Array.isArray(data.data)) throw new Error("Format data BMKG tidak valid");
+      const response = json({ source: "BMKG", location: data.lokasi, data: data.data, fetchedAt: new Date().toISOString(), stale: false }, 200, {
+        "Cache-Control": "public, max-age=1200",
+        "X-Weather-Cached-At": String(Date.now()),
+      });
+      if (response.ok) await cache.put(cacheKey, response.clone());
+      return response;
+    } catch (error) {
+      if (cached) {
+        const headers = new Headers(cached.headers);
+        headers.set("X-Weather-Cache", "STALE");
+        headers.set("Cache-Control", "no-store");
+        return new Response(cached.body, { status: 200, headers });
+      }
+      return json({ error: "Cuaca tidak tersedia", source: "BMKG", stale: false }, 503, { "Cache-Control": "no-store" });
+    }
+  }
+
   if (path === "/api/weather/status" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
