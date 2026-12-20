@@ -623,7 +623,7 @@ function allowedRolesFor(pathname) {
   // Halaman yang menyimpan data pelanggan saja yang memerlukan login customer.
   if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
-  if (pathname === "/page/erp/support.html" || pathname === "/erp/support.html") return ["owner"];
+  if (pathname === "/page/erp/support.html" || pathname === "/erp/support.html") return ["owner", "cashier"];
 
   // Lindungi URL kanonis, URL alias pendek, dan direktori asset /page.
   // Jangan mengandalkan _redirects/redirect client karena halaman internal
