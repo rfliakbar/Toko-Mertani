@@ -950,6 +950,40 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS support_tickets (
+          id TEXT PRIMARY KEY,
+          code TEXT NOT NULL UNIQUE,
+          customer_id TEXT NOT NULL,
+          order_id TEXT,
+          order_code TEXT NOT NULL DEFAULT '',
+          category TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          description TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'menunggu_ditinjau',
+          rejection_reason TEXT NOT NULL DEFAULT '',
+          attachment_data TEXT NOT NULL DEFAULT '',
+          attachment_mime TEXT NOT NULL DEFAULT '',
+          attachment_name TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS support_ticket_messages (
+          id TEXT PRIMARY KEY,
+          ticket_id TEXT NOT NULL,
+          sender_id TEXT NOT NULL,
+          sender_role TEXT NOT NULL,
+          sender_name TEXT NOT NULL,
+          message TEXT NOT NULL,
+          message_type TEXT NOT NULL DEFAULT 'message',
+          created_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)");
       // Migrasi additive untuk database yang sudah berisi pesanan lama.
       for (const sql of [
         "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'belum_dibayar'",
@@ -1516,6 +1550,123 @@ export class AuthStore extends DurableObject {
       passwordHash, Date.now(), id
     );
     return { ok: true };
+  }
+
+  async createSupportTicket(customer, input = {}) {
+    const categories = ["Pesanan belum diterima", "Pesanan terlambat", "Produk tidak sesuai", "Produk rusak atau kurang", "Pembayaran bermasalah", "Status pesanan tidak diperbarui", "Kendala pengembalian atau pembatalan pesanan", "Kendala akun", "Kendala lainnya"];
+    const category = cleanText(input.category, 100);
+    const subject = cleanText(input.subject, 120);
+    const description = cleanText(input.description, 5000);
+    if (!categories.includes(category)) return { ok: false, error: "Kategori laporan tidak valid." };
+    if (subject.length < 5) return { ok: false, error: "Subjek laporan minimal 5 karakter." };
+    if (description.length < 10) return { ok: false, error: "Deskripsi laporan minimal 10 karakter." };
+
+    let orderId = "";
+    let orderCode = "";
+    if (input.orderId) {
+      const order = this.ctx.storage.sql.exec(
+        "SELECT id, code FROM shop_orders WHERE (id = ? OR code = ?) AND customer_id = ? LIMIT 1",
+        String(input.orderId), String(input.orderId), customer.id
+      ).toArray()[0];
+      if (!order) return { ok: false, error: "Pesanan tidak ditemukan pada akun Anda." };
+      orderId = order.id;
+      orderCode = order.code;
+    }
+
+    let attachmentData = "";
+    let attachmentMime = "";
+    let attachmentName = "";
+    if (input.attachment && typeof input.attachment === "object") {
+      const mime = String(input.attachment.mimeType || "");
+      const data = String(input.attachment.dataBase64 || "");
+      const name = cleanText(input.attachment.name, 120);
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+          data.length > 2800000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+        return { ok: false, error: "Lampiran harus berupa JPG, PNG, atau WebP maksimal 2 MB." };
+      }
+      attachmentData = data;
+      attachmentMime = mime;
+      attachmentName = name || "lampiran";
+    }
+
+    const id = "tkt_" + crypto.randomUUID();
+    const code = "MRT-" + new Date().getFullYear() + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      `INSERT INTO support_tickets
+       (id, code, customer_id, order_id, order_code, category, subject, description, status, attachment_data, attachment_mime, attachment_name, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_ditinjau', ?, ?, ?, ?, ?)`,
+      id, code, customer.id, orderId || null, orderCode, category, subject, description,
+      attachmentData, attachmentMime, attachmentName, now, now
+    );
+    this.ctx.storage.sql.exec(
+      `INSERT INTO support_ticket_messages
+       (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
+       VALUES (?, ?, ?, 'customer', ?, ?, 'message', ?)`,
+      "msg_" + crypto.randomUUID(), id, customer.id, customer.name, description, now
+    );
+    return { ok: true, ticket: this.getSupportTicket(id, customer.id, false) };
+  }
+
+  getSupportTicket(id, customerId = "", staff = false) {
+    const row = this.ctx.storage.sql.exec(
+      "SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, attachment_mime, attachment_name, created_at, updated_at FROM support_tickets WHERE id = ? LIMIT 1",
+      String(id)
+    ).toArray()[0];
+    if (!row || (!staff && row.customer_id !== customerId)) return null;
+    const messages = this.ctx.storage.sql.exec(
+      "SELECT id, sender_role, sender_name, message, message_type, created_at FROM support_ticket_messages WHERE ticket_id = ? ORDER BY created_at ASC",
+      row.id
+    ).toArray();
+    return { ...row, messages };
+  }
+
+  listSupportTickets(customerId = "", staff = false) {
+    const rows = staff
+      ? this.ctx.storage.sql.exec("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets ORDER BY updated_at DESC LIMIT 300").toArray()
+      : this.ctx.storage.sql.exec("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 100", customerId).toArray();
+    return rows;
+  }
+
+  async addSupportMessage(ticketId, actor, message) {
+    const text = cleanText(message, 3000);
+    if (text.length < 2) return { ok: false, error: "Balasan minimal 2 karakter." };
+    const row = this.ctx.storage.sql.exec("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)).toArray()[0];
+    if (!row || (actor.role === "customer" && row.customer_id !== actor.id)) {
+      return { ok: false, error: "Laporan tidak ditemukan." };
+    }
+    if (row.status === "selesai" || row.status === "ditolak") {
+      return { ok: false, error: "Laporan yang sudah ditutup tidak menerima balasan." };
+    }
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      `INSERT INTO support_ticket_messages
+       (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'message', ?)`,
+      "msg_" + crypto.randomUUID(), row.id, actor.id, actor.role, actor.name, text, now
+    );
+    const nextStatus = actor.role === "customer" ? "menunggu_ditinjau" : "menunggu_informasi_pelanggan";
+    this.ctx.storage.sql.exec("UPDATE support_tickets SET status = ?, updated_at = ? WHERE id = ?", nextStatus, now, row.id);
+    return { ok: true, ticket: this.getSupportTicket(row.id, actor.id, actor.role !== "customer") };
+  }
+
+  updateSupportTicketStatus(ticketId, actor, status, reason = "") {
+    const allowed = ["menunggu_ditinjau", "sedang_diproses", "menunggu_informasi_pelanggan", "selesai", "ditolak"];
+    if (!allowed.includes(status)) return { ok: false, error: "Status laporan tidak valid." };
+    const row = this.ctx.storage.sql.exec("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)).toArray()[0];
+    if (!row) return { ok: false, error: "Laporan tidak ditemukan." };
+    const rejectionReason = status === "ditolak" ? cleanText(reason, 500) : "";
+    if (status === "ditolak" && rejectionReason.length < 5) return { ok: false, error: "Alasan penolakan wajib diisi minimal 5 karakter." };
+    const now = Date.now();
+    this.ctx.storage.sql.exec("UPDATE support_tickets SET status = ?, rejection_reason = ?, updated_at = ? WHERE id = ?", status, rejectionReason, now, row.id);
+    this.ctx.storage.sql.exec(
+      `INSERT INTO support_ticket_messages
+       (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'status', ?)`,
+      "msg_" + crypto.randomUUID(), row.id, actor.id, actor.role, actor.name,
+      "Status laporan diperbarui menjadi " + status + (rejectionReason ? ". Alasan: " + rejectionReason : ""), now
+    );
+    return { ok: true, ticket: this.getSupportTicket(row.id, "", true) };
   }
 
   async findCustomerByEmail(email) {
@@ -4535,6 +4686,71 @@ async function handleApi(request, env, url) {
     const result = await store.changeCustomerPassword(user.id, body.oldPassword, body.newPassword);
     if (!result.ok) return json({ error: result.error }, 400);
     return json({ ok: true }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (path === "/api/customer/tickets" && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    return json({ tickets: store.listSupportTickets(user.id, false) }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (path === "/api/customer/tickets" && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const result = await store.createSupportTicket(user, await readJson(request));
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ ticket: result.ticket }, 201, { "Cache-Control": "no-store" });
+  }
+
+  const customerTicketMatch = path.match(/^\/api\/customer\/tickets\/([^/]+)$/);
+  if (customerTicketMatch && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const ticket = store.getSupportTicket(decodeURIComponent(customerTicketMatch[1]), user.id, false);
+    if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
+    return json({ ticket }, 200, { "Cache-Control": "no-store" });
+  }
+
+  const customerTicketMessageMatch = path.match(/^\/api\/customer\/tickets\/([^/]+)\/messages$/);
+  if (customerTicketMessageMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const result = await store.addSupportMessage(decodeURIComponent(customerTicketMessageMatch[1]), user, (await readJson(request)).message);
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ ticket: result.ticket }, 201, { "Cache-Control": "no-store" });
+  }
+
+  if (path === "/api/support/tickets" && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    return json({ tickets: store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
+  }
+
+  const staffTicketMatch = path.match(/^\/api\/support\/tickets\/([^/]+)$/);
+  if (staffTicketMatch && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    const ticket = store.getSupportTicket(decodeURIComponent(staffTicketMatch[1]), "", true);
+    if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
+    return json({ ticket }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (staffTicketMatch && method === "PATCH") {
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const result = store.updateSupportTicketStatus(decodeURIComponent(staffTicketMatch[1]), user, body.status, body.reason);
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ ticket: result.ticket }, 200, { "Cache-Control": "no-store" });
+  }
+
+  const staffTicketMessageMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/messages$/);
+  if (staffTicketMessageMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    const result = await store.addSupportMessage(decodeURIComponent(staffTicketMessageMatch[1]), user, (await readJson(request)).message);
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ ticket: result.ticket }, 201, { "Cache-Control": "no-store" });
   }
 
   /* ---------------- Katalog bersama ---------------- */
