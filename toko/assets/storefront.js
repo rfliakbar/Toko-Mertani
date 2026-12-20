@@ -418,8 +418,10 @@
       var parent = featuredSection.parentNode;
       var heading = catalogSection.querySelector('.section-head h2');
       var selected = state.category !== 'Semua';
+      // Best Seller hanya ditampilkan saat kategori Semua dipilih.
+      featuredSection.hidden = selected;
       if (selected) {
-        // Kategori terpilih harus menjadi section pertama, bukan hanya terfilter di bawah Best Seller.
+        // Kategori terpilih menjadi section utama tanpa menampilkan Best Seller.
         parent.insertBefore(catalogSection, featuredSection);
         if (heading) heading.textContent = 'Produk ' + state.category;
         catalogSection.setAttribute('data-selected-category-view', 'true');
