@@ -1078,6 +1078,7 @@ class D1Store {
       `);
       await this._r("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
       await this._r("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
+      for (const sql of ["ALTER TABLE customers ADD COLUMN points INTEGER NOT NULL DEFAULT 0", "ALTER TABLE pos_sales ADD COLUMN earned_points INTEGER NOT NULL DEFAULT 0"]) { try { await this._r(sql); } catch { /* kolom sudah ada */ } }
       for (const sql of [
         "ALTER TABLE pos_sales ADD COLUMN customer_id TEXT",
         "ALTER TABLE pos_sales ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''",
@@ -3206,7 +3207,7 @@ class D1Store {
     const customerId = cleanText(input.customer && input.customer.id, 120) || null;
     let customer = null;
     if (customerId) {
-      customer = (await this.q("SELECT id, name, phone FROM customers WHERE id = ? LIMIT 1", customerId))[0];
+      customer = (await this.q("SELECT id, name, phone, points FROM customers WHERE id = ? LIMIT 1", customerId))[0];
       if (!customer) return { ok: false, error: "Pelanggan kasir tidak ditemukan." };
     }
 
@@ -3248,6 +3249,9 @@ class D1Store {
     await this.setCatalog(products);
 
     const payment = input.payment === "qris" ? "qris" : "cash";
+    // 1 point per Rp10.000 of final total (discount + tax included), rounded down.
+    const earnedPoints = customer ? Math.floor(total / 10000) : 0;
+    if (customer && earnedPoints > 0) await this.r("UPDATE customers SET points = COALESCE(points, 0) + ?, updated_at = ? WHERE id = ?", earnedPoints, Date.now(), customerId);
     const customerName = customer ? customer.name : cleanText(input.customer && input.customer.name, 100);
     const customerPhone = customer ? customer.phone : cleanText(input.customer && input.customer.phone, 30);
     const now = Date.now();
@@ -3265,14 +3269,16 @@ class D1Store {
       customerId,
       customerName,
       customerPhone,
+      earnedPoints,
+      customerPoints: customer ? Number(customer.points || 0) + earnedPoints : 0,
       cashier: user ? user.name : "Kasir",
       source: "kasir",
       createdAt: new Date(now).toISOString(),
     };
     await this.r(
       `INSERT INTO pos_sales
-        (id, client_id, invoice, payment, payment_label, subtotal, discount, tax, total, items, cashier, source, created_at, customer_id, customer_name, customer_phone)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'kasir', ?, ?, ?, ?)`,
+        (id, client_id, invoice, payment, payment_label, subtotal, discount, tax, total, items, cashier, source, created_at, customer_id, customer_name, customer_phone, earned_points)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'kasir', ?, ?, ?, ?, ?)`,
       sale.id,
       sale.clientId,
       sale.invoice,
@@ -3288,6 +3294,7 @@ class D1Store {
       customerId,
       customerName,
       customerPhone,
+      earnedPoints,
     );
     return { ok: true, sale };
   }
@@ -3310,13 +3317,14 @@ class D1Store {
       customerId: row.customer_id || null,
       customerName: row.customer_name || "",
       customerPhone: row.customer_phone || "",
+      earnedPoints: Number(row.earned_points || 0),
       createdAt: new Date(row.created_at).toISOString(),
     };
   }
 
   async listPosCustomers() {
     const customers = await this.q(
-      `SELECT c.id, c.name, c.email, c.phone, c.address, c.customer_type, c.created_at,
+      `SELECT c.id, c.name, c.email, c.phone, c.address, c.customer_type, c.created_at, COALESCE(c.points, 0) AS points,
         (SELECT COUNT(*) FROM shop_orders o WHERE o.email = c.email OR (c.phone <> '' AND o.phone = c.phone)) AS online_orders,
         (SELECT COALESCE(SUM(total), 0) FROM shop_orders o WHERE o.email = c.email OR (c.phone <> '' AND o.phone = c.phone)) AS online_total,
         (SELECT COUNT(*) FROM pos_sales p WHERE p.customer_id = c.id) AS pos_orders,
@@ -3328,7 +3336,7 @@ class D1Store {
     const catalog = await this.getCatalog();
     const categoryById = new Map(catalog.products.map((p) => [p.id, p.category || "Lainnya"]));
     return customers.map((c) => ({
-      id: c.id, name: c.name, email: c.email || "", phone: c.phone || "", address: c.address || "", isDemo: String(c.id).startsWith("demo_customer_"),
+      id: c.id, name: c.name, email: c.email || "", phone: c.phone || "", address: c.address || "", points: Number(c.points || 0), isDemo: String(c.id).startsWith("demo_customer_"),
       type: c.customer_type || "online", onlineOrders: c.online_orders || 0, posOrders: c.pos_orders || 0,
       totalSpent: (c.online_total || 0) + (c.pos_total || 0),
       interests: [...new Set([
