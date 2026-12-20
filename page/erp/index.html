@@ -135,7 +135,7 @@
           <span id="filter-toggle-label">Sembunyikan filter</span>
         </button>
 
-        <div id="filter-bar" class="flex flex-wrap items-center gap-2">
+        <div id="filter-bar" data-scroll-filter data-filter-toggle="#filter-toggle" data-filter-layout="inline" class="flex flex-wrap items-center gap-2">
           <div class="period-segmented" id="preset-group" role="group" aria-label="Pilih periode dashboard">
             <button type="button" data-preset="day" class="chip" aria-pressed="false">Hari Ini</button>
             <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
@@ -438,7 +438,7 @@
           </div>
           <span id="transaction-result-count" class="badge bg-slate-100 text-slate-600">Memuat transaksi…</span>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 mb-3">
+        <div data-scroll-filter class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 mb-3">
           <label class="relative sm:col-span-2 xl:col-span-2">
             <span class="sr-only">Cari transaksi</span>
             <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
@@ -998,6 +998,7 @@
   </footer>
 </div>
 
+<script src="/assets/filter-toolbar.js?v=20261220-1"></script>
 <script src="assets/data.js?v=20261219-1"></script>
 <script src="assets/ai.js"></script>
 <script src="assets/employees.js"></script>

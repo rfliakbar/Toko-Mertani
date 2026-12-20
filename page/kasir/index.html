@@ -433,7 +433,7 @@
 
                     <!-- KATALOG PRODUK -->
                     <section class="xl:col-span-7 space-y-4">
-                        <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                        <div data-scroll-filter class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
                             <div class="flex flex-col gap-2.5 sm:flex-row">
                                 <form onsubmit="handleBarcodeScan(event)" class="relative flex-1">
                                     <i data-lucide="scan-barcode" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-agri-600"></i>
@@ -500,7 +500,7 @@
                 ================================================================== -->
                 <section id="cashier-customers-panel" class="hidden">
                     <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5">
-                        <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div data-scroll-filter class="flex flex-wrap items-end justify-between gap-3">
                             <div>
                                 <h2 class="text-xl font-extrabold text-agri-950">Database Pelanggan</h2>
                                 <p class="mt-1 text-sm text-slate-500">Pelanggan akun toko dan pelanggan offline tersimpan pada database yang sama.</p>
@@ -533,7 +533,7 @@
                 <div><h2 class="text-xl font-extrabold text-agri-950">Pesanan Online</h2><p class="text-sm text-slate-500 mt-1">Satu database dengan Toko Mertani dan Gudang. Verifikasi pembayaran, teruskan ke Gudang, dan kelola pengiriman dari sini.</p></div>
                 <button onclick="loadOnlineOrders()" class="px-3 py-2 bg-agri-700 text-white text-xs font-bold rounded-lg">Muat ulang</button>
             </div>
-            <div class="grid sm:grid-cols-3 gap-2">
+            <div data-scroll-filter class="grid sm:grid-cols-3 gap-2">
                 <label class="text-[11px] font-bold text-slate-600">Cari pesanan
                     <input id="online-order-search" oninput="renderOnlineOrders()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-normal" placeholder="Nomor, nama, HP, atau resi">
                 </label>
@@ -2278,6 +2278,7 @@
         }
     });
     </script>
+    <script src="/assets/filter-toolbar.js?v=20261220-1"></script>
     <script src="/assets/app-motion.js?v=20261220-2" defer></script>
 </body>
 </html>

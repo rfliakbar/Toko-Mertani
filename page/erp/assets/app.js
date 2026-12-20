@@ -18,7 +18,6 @@
     specificDate: D.dateKey(nowInit),
     granularity: 'auto',
     filterHidden: false,
-    manualOverride: null,
     range: null,
     rangeOverride: null,
     drill: null,
@@ -2020,100 +2019,10 @@
     }
   }
 
-  function applyFilterVisibility(hidden) {
-    state.filterHidden = Boolean(hidden);
-    const bar = $('filter-bar');
-    const button = $('filter-toggle');
-    const label = $('filter-toggle-label');
-    if (bar) bar.classList.toggle('is-collapsed', state.filterHidden);
-    if (button) button.setAttribute('aria-expanded', String(!state.filterHidden));
-    if (label) label.textContent = state.filterHidden ? 'Tampilkan filter' : 'Sembunyikan filter';
-  }
-
-  function getDashboardScrollTop() {
-    const content = document.querySelector('.tm-content');
-    if (content) {
-      const overflowY = window.getComputedStyle(content).overflowY;
-      const contentIsScroller = (overflowY === 'auto' || overflowY === 'scroll') &&
-        content.scrollHeight > content.clientHeight;
-      if (contentIsScroller) return Math.max(0, content.scrollTop || 0);
-    }
-    return Math.max(0, window.scrollY || document.documentElement.scrollTop || 0);
-  }
-
   function bindDashboardFilterAutoReveal() {
-    let previousY = getDashboardScrollTop();
-    let upwardDistance = 0;
-    let scrollFrame = 0;
-    const contentScroller = document.querySelector('.tm-content');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    // Pada desktop, .tm-content adalah scroll container. Pada layar kecil,
-    // halaman memakai window/document sebagai scroll container.
-    const onScroll = () => {
-      if (scrollFrame) return;
-      scrollFrame = window.requestAnimationFrame(() => {
-        scrollFrame = 0;
-        const currentY = getDashboardScrollTop();
-
-        if (currentY <= 20) {
-          state.manualOverride = null;
-          upwardDistance = 0;
-          applyFilterVisibility(false);
-          previousY = currentY;
-          return;
-        }
-
-        if (state.view !== 'dashboard') {
-          previousY = currentY;
-          upwardDistance = 0;
-          return;
-        }
-
-        const delta = currentY - previousY;
-        if (state.manualOverride !== null) {
-          // Pilihan manual dipertahankan sampai pengguna kembali ke paling atas.
-          previousY = currentY;
-          upwardDistance = 0;
-          return;
-        }
-
-        if (delta > 0) {
-          upwardDistance = 0;
-          if (currentY > 100) applyFilterVisibility(true);
-        } else if (delta < 0) {
-          upwardDistance += Math.abs(delta);
-          if (upwardDistance >= 8) {
-            applyFilterVisibility(false);
-            upwardDistance = 0;
-          }
-        }
-        previousY = currentY;
-      });
-    };
-
-    const syncMotionPreference = (event) => {
-      document.documentElement.classList.toggle('reduce-filter-motion', event.matches);
-    };
-    const cleanup = () => {
-      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
-      window.removeEventListener('scroll', onScroll);
-      contentScroller?.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pagehide', cleanup);
-      window.removeEventListener('resize', onScroll);
-      reducedMotion.removeEventListener?.('change', syncMotionPreference);
-    };
-
-    // Dengarkan keduanya agar perubahan breakpoint/responsive tetap terlayani.
-    window.addEventListener('scroll', onScroll, { passive: true });
-    contentScroller?.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    window.addEventListener('pagehide', cleanup, { once: true });
-    syncMotionPreference(reducedMotion);
-    reducedMotion.addEventListener?.('change', syncMotionPreference);
-
-    if (previousY > 100 && state.view === 'dashboard') applyFilterVisibility(true);
+    if (window.MertaniFilterToolbar) window.MertaniFilterToolbar.register($('filter-bar'), $('filter-toggle'), (hidden) => { state.filterHidden = Boolean(hidden); });
   }
+
   function bindControls() {
     const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
     const customButton = document.querySelector('#preset-group [data-preset="custom"]');
@@ -2170,19 +2079,6 @@
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
     if (state.preset === 'custom') showCustomBar(true); else showCustomBar(false);
 
-    state.manualOverride = null;
-    applyFilterVisibility(false);
-    $('filter-toggle')?.addEventListener('click', () => {
-      // Di posisi paling atas filter wajib tetap terlihat.
-      if (getDashboardScrollTop() <= 20) {
-        state.manualOverride = null;
-        applyFilterVisibility(false);
-        return;
-      }
-      const nextHidden = !state.filterHidden;
-      state.manualOverride = nextHidden;
-      applyFilterVisibility(nextHidden);
-    });
     bindDashboardFilterAutoReveal();
 
     $('granularity').addEventListener('change', (e) => {

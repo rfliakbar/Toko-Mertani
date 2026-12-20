@@ -309,7 +309,7 @@
             </div>
 
             <!-- Search & Filter Bar -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div data-scroll-filter class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
                 <div class="relative flex-1">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                     <input type="text" id="search-input" oninput="renderInventory()" placeholder="Cari nama barang pertanian atau kode khusus / SKU..." class="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition">
@@ -424,7 +424,7 @@
                 </div>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+            <div data-scroll-filter class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
                 <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3">
                     <div class="xl:col-span-2">
                         <label for="pur-search" class="block text-xs font-bold text-slate-600 mb-1">Cari No. PO, Supplier, SKU</label>
@@ -3106,6 +3106,7 @@ posChannel.postMessage({
             });
     })();
     </script>
+    <script src="/assets/filter-toolbar.js?v=20261220-1"></script>
     <script src="/assets/app-motion.js?v=20261220-2" defer></script>
 </body>
 </html>

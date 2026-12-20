@@ -33,6 +33,7 @@
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 </style>
 <link rel="stylesheet" href="/assets/mertani-brand.css">
+<link rel="stylesheet" href="/assets/app-shell.css?v=20261220-2">
 </head>
 <body class="agri-pattern font-sans text-slate-800 antialiased min-h-screen">
 
@@ -144,7 +145,7 @@
             <h1 class="text-xl font-extrabold text-agri-950">Pesanan</h1>
             <p class="text-[12.5px] text-slate-500 mt-1">Ubah status untuk memproses pesanan customer.</p>
           </div>
-          <div class="flex gap-2">
+          <div data-scroll-filter class="flex gap-2">
             <select id="orderFilter" class="px-3 py-2 rounded-xl border border-slate-200 text-[12.5px] font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-agri-300">
               <option value="all">Semua status</option>
               <option value="baru">Baru</option>
@@ -206,7 +207,7 @@
             <p class="text-[12.5px] text-slate-500 mt-1">Data toko online dari backend SahabatAI — bukan penjualan kasir. Semua metrik berasal dari event pengunjung yang sebenarnya.</p>
             <p id="analyticsRange" class="text-[11px] text-slate-400 mt-1"></p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div data-scroll-filter class="flex flex-wrap items-center gap-2">
             <select id="analyticsPeriod" class="px-3 py-2 rounded-xl border border-slate-200 text-[12.5px] font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-agri-300">
               <option value="today">Hari ini</option>
               <option value="7d">7 hari terakhir</option>
@@ -774,5 +775,6 @@
   hydrateBackend();
 })();
 </script>
+<script src="/assets/filter-toolbar.js?v=20261220-1"></script>
 </body>
 </html>
