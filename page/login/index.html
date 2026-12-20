@@ -52,10 +52,11 @@
   body.pos-login #brandPanel,body.pos-login #mobileBrand{display:none!important}
   body.pos-login main{min-height:100vh}
   body.pos-login #authCard{margin-top:0}
+  body.pos-login #loginForm{margin-top:0}
   body.pos-login #loginForm>button{background:#9BBA4F}
   body.pos-login #loginForm>button:hover{background:#aac76a}
   body.pos-login .field:focus{border-color:#022E4D;box-shadow:0 0 0 1px #022E4D}
-  body.erp-login #accountTypeField{display:none!important}
+  body.erp-login #accountTypeField,body.pos-login #accountTypeField{display:none!important}
   body.erp-login #authTabs,body.pos-login #authTabs{display:none!important}
   body.checking-sso #authCard,body.checking-sso #resumeCard{visibility:hidden}
   .input-msg{display:none;margin-top:.35rem;font-size:11px;font-weight:700;line-height:1.35}
@@ -354,7 +355,7 @@
             <span class="text-[11.5px] font-bold text-slate-600">Email</span>
             <input id="loginEmail" name="email" type="email" required autocomplete="email" placeholder="nama@email.com"
               class="field mt-1">
-            <span class="text-[10.5px] text-slate-400 mt-1 flex items-center gap-1">
+            <span id="loginEmailHelp" class="text-[10.5px] text-slate-400 mt-1 flex items-center gap-1">
               <i data-lucide="info" class="w-3 h-3"></i> Akun pemilik/karyawan dikelola di menu <span class="font-bold">Manajemen Karyawan</span> ERP
             </span>
           </label>
@@ -414,7 +415,7 @@
           Gunakan email dan kata sandi akun staf gudang atau pemilik toko. Akses gudang tetap mengikuti hak akses akun Anda.
         </div>
         <div id="posLoginHelp" class="hide mt-4 rounded-[10px] border border-[#d9dcd2] bg-[#B6E6FA] px-3.5 py-3 text-xs leading-relaxed text-[#022E4D]">
-          Gunakan email dan kata sandi akun Pemilik atau Karyawan. Modul Kasir dapat diakses oleh keduanya sesuai hak akses akun.
+          Masuk menggunakan email dan kata sandi akun yang terdaftar di sistem ERP. Hak akses akan disesuaikan secara otomatis berdasarkan akun Anda.
         </div>
 
         <a href="/" class="mt-3 block text-center text-[11.5px] font-bold text-[#1364A7] hover:underline">← Kembali ke beranda</a>
@@ -508,9 +509,13 @@
     $('posEntryHeading').classList.remove('hide');
     $('authHeading').classList.add('hide');
     $('authTabs').classList.add('hide');
-    // Kasir dapat diakses Pemilik maupun Karyawan. Biarkan pilihan jenis akun tampil.
-    $('accountTypeField').classList.remove('hide');
-    $('loginMode').value = 'employee';
+    // Hapus dropdown jenis akun di halaman login POS; backend mendeteksi role otomatis.
+    const accountTypeField = $('accountTypeField');
+    if (accountTypeField) accountTypeField.remove();
+    const loginEmailHelp = $('loginEmailHelp');
+    if (loginEmailHelp) {
+      loginEmailHelp.innerHTML = '<i data-lucide="info" class="w-3 h-3"></i> Email akun Pemilik dan Karyawan dikelola melalui menu <span class="font-bold">Manajemen Karyawan</span> ERP.';
+    }
     $('loginHelp').classList.add('hide');
     $('posLoginHelp').classList.remove('hide');
   } else if (isErpEntry) {
@@ -667,11 +672,21 @@
     icons();
   }
   $('tabLogin').onclick = () => tab('login');
-  $('tabRegister').onclick = () => { if ($('loginMode').value === 'customer') tab('register'); };
+  $('tabRegister').onclick = () => {
+    const mode = $('loginMode');
+    if (mode && mode.value === 'customer') tab('register');
+  };
 
   /* deteksi jenis akun */
   function refreshRole() {
-    const owner = $('loginMode').value === 'owner';
+    if (isKasirEntry) {
+      $('loginBtnText').textContent = 'Masuk ke Mertani POS';
+      $('authTabs').classList.add('hide');
+      icons();
+      return;
+    }
+    const mode = $('loginMode');
+    const owner = mode && mode.value === 'owner';
     const badge = $('roleBadge');
     badge.innerHTML = owner
       ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Pemilik'
@@ -681,10 +696,13 @@
     $('authTabs').classList.add('hide');
     icons();
   }
-  $('loginMode').addEventListener('change', () => {
-    refreshRole();
-    if (!$('registerForm').classList.contains('hide')) tab('login');
-  });
+  const loginModeSelect = $('loginMode');
+  if (loginModeSelect) {
+    loginModeSelect.addEventListener('change', () => {
+      refreshRole();
+      if (!$('registerForm').classList.contains('hide')) tab('login');
+    });
+  }
 
   $('togglePw').onclick = () => {
     const p = $('loginPassword');
@@ -702,7 +720,8 @@
     const previous = label.textContent;
     label.textContent = 'Memproses…';
     try {
-      const requestedType = (isWarehouseEntry) ? 'any-staff' : $('loginMode').value;
+      const mode = $('loginMode');
+      const requestedType = isWarehouseEntry ? 'any-staff' : (isKasirEntry ? undefined : (mode ? mode.value : undefined));
       const user = await S.loginStaff(email, password, requestedType);
       go(user.role, user.redirect);
     } catch (err) {
