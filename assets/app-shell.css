@@ -668,3 +668,32 @@
 .tm-shell #cashier-orders-panel [data-scroll-filter]>label{flex:0 0 205px;min-width:205px}
 .tm-shell [data-scroll-filter] #search-input{flex:1 0 280px;min-width:280px}
 .tm-shell [data-scroll-filter] #filter-status{flex:0 0 220px;min-width:220px}
+
+/* Automatic filter collapse/reveal. The shared script sets an explicit
+   measured height, then animates only the filter panel itself. */
+.tm-filter-ready {
+  overflow: hidden;
+  transition:
+    height 200ms ease,
+    margin-block 200ms ease,
+    padding-block 200ms ease,
+    border-block-width 200ms ease,
+    opacity 200ms ease,
+    transform 200ms ease;
+}
+.tm-filter-ready.tm-filter-collapsed {
+  height: 0 !important;
+  min-height: 0 !important;
+  margin-block: 0 !important;
+  padding-block: 0 !important;
+  border-block-width: 0 !important;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tm-filter-ready {
+    transition-duration: 0.01ms;
+    transform: none;
+  }
+}
