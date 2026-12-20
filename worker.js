@@ -558,14 +558,17 @@ function readCookie(header, name) {
   return null;
 }
 
-function sessionCookie(token, url, maxAge = SESSION_TTL_MS / 1000, name = STAFF_COOKIE_NAME) {
+function sessionCookie(token, url, maxAge = null, name = STAFF_COOKIE_NAME) {
   const parts = [
     `${name}=${encodeURIComponent(token)}`,
     "Path=/",
-    `Max-Age=${maxAge}`,
     "HttpOnly",
     "SameSite=Lax",
   ];
+  // Cookie staf dibuat sebagai session-cookie: tidak ada Max-Age/Expires,
+  // sehingga browser normalnya menghapusnya saat sesi browser ditutup.
+  // Customer tetap dapat meminta cookie persisten dengan maxAge eksplisit.
+  if (Number.isFinite(maxAge) && maxAge > 0) parts.push(`Max-Age=${Math.floor(maxAge)}`);
   if (url.protocol === "https:") parts.push("Secure");
   return parts.join("; ");
 }
