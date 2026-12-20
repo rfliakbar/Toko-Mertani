@@ -220,3 +220,7 @@ table tbody tr:hover { background-color: #f6faf7; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+
+
+/* Neutral, non-glowing focus indicators for all shared app controls. */
+.tm-shell input:focus-visible,.tm-shell select:focus-visible,.tm-shell textarea:focus-visible,.tm-shell button:focus-visible,.tm-shell a:focus-visible,.tm-shell [role="button"]:focus-visible,.tm-shell .btn:focus-visible{outline:1px solid #64748b!important;outline-offset:2px;box-shadow:none!important}

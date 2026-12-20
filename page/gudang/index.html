@@ -69,6 +69,11 @@
             background: #009345;
         }
 
+        /* Catalog total badge: high contrast in every tab state. */
+        .warehouse-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:2rem;padding:.15rem .55rem;border:1px solid #94a3b8;border-radius:9999px;background:#f8fafc;color:#0f172a;font-weight:800;line-height:1.25}
+        .tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"] .warehouse-count-badge{background:#fff;color:#064e3b;border-color:#fff;text-shadow:none}
+        .tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]) .warehouse-count-badge{background:#f8fafc;color:#0f172a;border-color:#94a3b8;text-shadow:none}
+
         /* Flat Paper surface */
         .agri-pattern {
             background-color: #ffffff;
@@ -79,8 +84,8 @@
             content: none;
         }
     </style>
-    <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-16">
+    <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261220-3">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261220-19">
     <link rel="stylesheet" href="/assets/navy-shell.css?v=20261220-2">
     <!-- Sidebar text contrast hotfix -->
 <meta name="robots" content="noindex, nofollow">
@@ -143,7 +148,7 @@
                         <i data-lucide="warehouse" class="w-4 h-4"></i>
                         Katalog & Stok Gudang
                     </span>
-                    <span id="badge-total-items" class="text-xs bg-agri-800 text-agri-100 px-2 py-0.5 rounded-full font-mono">0</span>
+                    <span id="badge-total-items" class="warehouse-count-badge text-xs px-2 py-0.5 rounded-full font-mono">0</span>
                 </button>
 
                 <button onclick="switchTab('prep')" id="nav-prep" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
