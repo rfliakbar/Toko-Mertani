@@ -248,3 +248,45 @@ button[class*="bg-[#163300]"]:active:not(:disabled) {
   }
   body.tm-shell > header[class*="lg:hidden"] [class*="text-agri-300"] { color: #a8bfd1 !important; }
 }
+
+/* Palet konten Kasir & Gudang: dominan putih + hijau muda; aksen #0D6457/#1364A7/#B6E6FA. */
+::-webkit-scrollbar-thumb { background: #b5d99a; }
+::-webkit-scrollbar-thumb:hover { background: #0d6457; }
+.tm-shell .tm-content { background: #f3f8ec !important; }
+#kasir-shell.tm-shell { background: #f3f8ec !important; }
+.tm-shell .tm-content h1,
+.tm-shell .tm-content h2,
+.tm-shell .tm-content h3 { color: #0d6457 !important; }
+.tm-shell .tm-topbar h1,
+.tm-shell .tm-topbar h2,
+.tm-shell .tm-topbar [class*="text-[#0e0f0c]"] { color: #022e4d !important; }
+.tm-shell .tm-content .card,
+.tm-shell .tm-content .bg-white.rounded-2xl {
+  border-color: #dce8cf !important;
+  box-shadow: 0 12px 32px -12px rgb(13 100 87 / 0.10), 0 4px 14px rgb(13 100 87 / 0.05) !important;
+}
+.tm-shell .tm-content [class*="text-agri-600"],
+.tm-shell .tm-content [class*="text-agri-700"],
+.tm-shell .tm-topbar [class*="text-agri-600"],
+.tm-shell .tm-topbar [class*="text-agri-700"],
+.tm-shell .tm-content [class*="text-[#163300]"] { color: #0d6457 !important; }
+.tm-shell .tm-content :focus-visible { outline-color: #0d6457; }
+.tm-shell .tm-content tbody tr:hover { background: #eef4e0; }
+.tm-shell .tm-content input:focus,
+.tm-shell .tm-content select:focus,
+.tm-shell .tm-content textarea:focus {
+  border-color: #0d6457 !important;
+  box-shadow: 0 0 0 3px rgb(13 100 87 / 0.15) !important;
+}
+
+/* Layout mobile Kasir & Gudang: target sentuh 44px + input 16px anti-zoom iOS. */
+@media (max-width: 767px) {
+  .tm-shell .tm-topbar button { min-height: 44px; }
+  .tm-shell > header[class*="lg:hidden"] button { min-height: 44px; }
+  .tm-shell .tm-sidebar nav a,
+  .tm-shell .tm-sidebar nav button { min-height: 44px; }
+  #payment-cash-section .grid button { min-height: 44px; }
+  .tm-shell .tm-content input,
+  .tm-shell .tm-content select,
+  .tm-shell .tm-content textarea { font-size: 16px; }
+}
