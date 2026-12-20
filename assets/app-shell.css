@@ -613,3 +613,58 @@
 
 /* Filter bars keep their page-specific layout; no injected collapse controls. */
 .tm-filter-ready{min-width:0}
+
+/* All internal filter bars use a single horizontal control row.
+   Narrow screens scroll the controls instead of wrapping or shrinking them. */
+.tm-shell [data-scroll-filter].flex,
+.tm-shell [data-scroll-filter].grid{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:.5rem!important;
+  min-width:0;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.tm-shell [data-scroll-filter].grid>*{flex:0 0 180px;min-width:180px}
+.tm-shell [data-scroll-filter].grid>label:first-child{flex-basis:250px;min-width:250px}
+.tm-shell [data-scroll-filter].flex>*{flex:0 0 auto;min-width:max-content}
+.tm-shell [data-scroll-filter].flex>input,
+.tm-shell [data-scroll-filter].flex>select{min-width:160px}
+.tm-shell [data-scroll-filter]> .flex.flex-col{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  gap:.65rem!important;
+  min-width:0;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.tm-shell [data-scroll-filter]> .flex.flex-col>form{flex:0 0 280px;min-width:280px}
+.tm-shell [data-scroll-filter]> .flex.flex-col>label{flex:0 0 180px;min-width:180px}
+.tm-shell [data-scroll-filter]> .grid{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:flex-end!important;
+  width:max-content;
+  min-width:max-content;
+  gap:.75rem!important;
+}
+.tm-shell [data-scroll-filter]> .grid>*{flex:0 0 190px;min-width:190px}
+.tm-shell [data-scroll-filter]> .grid> :first-child{flex-basis:260px;min-width:260px}
+.tm-shell #tab-pesanan [data-scroll-filter]>select{flex:0 0 180px;min-width:180px}
+.tm-shell #tab-pesanan [data-scroll-filter]>input{flex:0 0 210px;min-width:210px}
+.tm-shell #cashier-customers-panel [data-scroll-filter]>div:first-child{flex:0 0 250px;min-width:250px}
+.tm-shell #cashier-customers-panel [data-scroll-filter]>input{flex:0 0 220px;min-width:220px}
+.tm-shell #cashier-orders-panel [data-scroll-filter]>label{flex:0 0 205px;min-width:205px}
+.tm-shell [data-scroll-filter] #search-input{flex:1 0 280px;min-width:280px}
+.tm-shell [data-scroll-filter] #filter-status{flex:0 0 220px;min-width:220px}
