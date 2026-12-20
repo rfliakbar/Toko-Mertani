@@ -2271,7 +2271,7 @@
                 var erpReturn = document.getElementById('owner-erp-return');
                 if (erpReturn && user.role === 'owner') erpReturn.classList.remove('hidden');
                 var customerReports = document.getElementById('owner-customer-reports');
-                if (customerReports && user.role === 'owner') customerReports.classList.remove('hidden');
+                if (customerReports && (user.role === 'owner' || user.role === 'cashier')) customerReports.classList.remove('hidden');
 
                 document.getElementById('greeting-name').textContent = name;
                 document.getElementById('sidebar-user-name').textContent = name;
