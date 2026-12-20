@@ -166,7 +166,7 @@
   }
 
   function onTabNavigation(event) {
-    if (!event.target.closest || !event.target.closest('[data-tab], [data-cashier-tab], [data-view]')) return;
+    if (!event.target.closest || !event.target.closest('[data-tab], [data-cashier-tab], [data-view], [onclick*="switchTab"]')) return;
     requestAnimationFrame(syncVisibleBars);
   }
 
