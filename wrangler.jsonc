@@ -6,6 +6,12 @@
   "observability": {
     "enabled": true
   },
+  "exports": {
+    "AuthStore": {
+      "type": "durable-object",
+      "state": "deleted"
+    }
+  },
   "d1_databases": [
     {
       "binding": "DB",
