@@ -51,38 +51,100 @@ const ROLE_LABEL = {
 
 const CUSTOMER_LANDING = "/toko/";
 
-const DEMO_PRODUCT_IMAGE_URLS = {
-  mulch: "https://down-id.img.susercontent.com/file/id-11134207-822wr-mol2m7e3v6yz61",
-  fertilizer: "https://distribution-branding.pupuk-indonesia.com/landingpage/assets/images/distribusiaset/mixproduct.png",
-  seedlings: "https://down-id.img.susercontent.com/file/id-11134207-8224q-mk0wmfe2oe84bf",
-  gardenTools: "https://down-id.img.susercontent.com/file/id-11134207-8224w-mgdfub6r2sju33",
-  polybags: "https://down-my.img.susercontent.com/file/5585483073e0e9a4427be88f992c4dda",
-  seedTray: "https://www.static-src.com/wcsstore/Indraprastha/images/catalog/full/catalog-image/97/MTA-183075170/br-m036969-06838_pot-tray-semai-benih-bibit-tanaman-per-5-pcs-tray-tanam-bibit-sayuran-tray-semai-isi-200-lubang_full01-f9c2cccf.webp",
-  poultryFeed: "https://down-id.img.susercontent.com/file/id-11134207-8224t-mg2rskejnn6462",
-  branFeed: "https://down-id.img.susercontent.com/file/id-11134207-7rbkc-m97mdpzx02jx18",
-  fishFeed: "https://down-id.img.susercontent.com/file/id-11134207-8224v-mk21x8md9ukkd2",
-  petSupplies: "https://www.serbetciplastik.com/uploads/2025/01/evcil-hayvan-urunleri-1.png",
-  plants: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=720&q=85",
-  pottingSoil: "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85",
+// Product-specific demo imagery. Each seeded product gets a stable, distinct
+// subject query so unrelated items never inherit the same generic category photo.
+const DEMO_PRODUCT_IMAGE_TAGS = {
+  "Herbisida Sistemik 1 Liter": "weeds,field,grass",
+  "Insektisida Pertanian 100 ml": "leaf,aphid,garden",
+  "Fungisida Protektif 250 gram": "plant,leaf,fungal-spots",
+  "Perekat Perata Tanaman 100 ml": "spray-droplets,green-leaf",
+  "Nutrisi Daun Tanaman 500 ml": "healthy,green,plant-leaves",
+  "Kapur Pertanian 5 kg": "agricultural,lime,soil",
+  "Mulsa Plastik Hitam Perak 1 kg": "plastic,mulch,vegetable-garden",
+  "Perangkap Serangga Kuning 10 lembar": "yellow,sticky-trap,garden",
+  "ZPT Perangsang Akar 100 ml": "plant-roots,seedling",
+  "Media Tanam Siap Pakai 5 kg": "potting-soil,compost",
+  "Pupuk NPK 16-16-16 1 kg": "fertilizer-granules",
+  "Pupuk Urea 1 kg": "white,fertilizer-granules",
+  "Pupuk KCl 1 kg": "potassium,fertilizer-granules",
+  "Pupuk SP-36 1 kg": "phosphate,fertilizer-granules",
+  "Pupuk Organik Granul 5 kg": "organic,fertilizer,compost",
+  "Pupuk Kompos 5 kg": "compost,soil",
+  "Pupuk ZA 1 kg": "ammonium-sulfate,fertilizer",
+  "Pupuk Dolomit 5 kg": "dolomite,agricultural-lime",
+  "Pupuk MKP 250 gram": "crystal,fertilizer",
+  "Pupuk Gandasil B 100 gram": "plant,nutrient,granules",
+  "Benih Cabai Rawit 10 gram": "chili,pepper,seeds",
+  "Benih Tomat 10 gram": "tomato,seeds",
+  "Benih Mentimun 10 gram": "cucumber,seeds",
+  "Benih Kangkung 100 gram": "water-spinach,seeds",
+  "Benih Bayam 100 gram": "spinach,seeds",
+  "Benih Jagung Manis 250 gram": "sweet-corn,seeds",
+  "Benih Padi Inpari 1 kg": "rice,seeds,paddy",
+  "Bibit Terong Ungu": "eggplant,seedling",
+  "Bibit Pepaya California": "papaya,young-plant",
+  "Bibit Jeruk Siam": "orange,citrus,seedling",
+  "Cangkul Baja Gagang Kayu": "garden,hoe,tool",
+  "Sekop Taman Serbaguna": "garden,shovel,tool",
+  "Sprayer Manual 2 Liter": "hand-garden-sprayer",
+  "Gunting Pangkas Tanaman": "pruning-shears",
+  "Selang Air 10 Meter": "garden,watering,hose",
+  "Gembor Plastik 5 Liter": "watering-can,garden",
+  "Garpu Tanam 3 Gigi": "hand-garden-fork",
+  "Hand Sprayer 16 Liter": "backpack,garden,sprayer",
+  "Sarung Tangan Kebun": "gardening,gloves",
+  "Tali Pengikat Tanaman 100 Meter": "plant,tie,garden-twine",
+  "Polybag 15 x 20 cm isi 100": "black,nursery,poly-bags",
+  "Polybag 20 x 25 cm isi 100": "large,nursery,grow-bags",
+  "Tray Semai 105 Lubang": "seedling,plug,tray",
+  "Pot Plastik Tanaman 20 cm": "plastic,plant,pot",
+  "Ajir Bambu 1 Meter": "bamboo,plant,stakes",
+  "Tali Rafia 1 kg": "raffia,plastic,twine-spool",
+  "Jaring Pelindung Tanaman 2 x 5 m": "garden,shade,netting",
+  "Plastik UV Greenhouse 1 m": "greenhouse,plastic,film",
+  "Label Tanaman isi 20": "plant,labels,garden",
+  "Ember Panen 20 Liter": "harvest,bucket,vegetables",
+  "Pakan Ayam Pedaging Starter 1 kg": "chicken,starter,feed",
+  "Pakan Ayam Pedaging Finisher 1 kg": "broiler,chicken,feed",
+  "Pakan Ayam Petelur 1 kg": "laying-hens,feed",
+  "Konsentrat Sapi 1 kg": "cattle,feed",
+  "Dedak Halus 5 kg": "rice-bran,grain",
+  "Jagung Giling 1 kg": "cracked,corn,grain",
+  "Mineral Ternak 500 gram": "livestock,mineral,feed",
+  "Vitamin Unggas 100 ml": "poultry,feed,supplement",
+  "Pakan Kambing Pelet 1 kg": "goat,pellet,feed",
+  "Probiotik Ternak 100 ml": "livestock,farm,animal",
+  "Pelet Ikan Apung 1 mm 1 kg": "floating,fish,pellets",
+  "Pelet Ikan Apung 2 mm 1 kg": "fish,pellets,pond",
+  "Pelet Ikan Tenggelam 1 kg": "sinking,fish,pellets",
+  "Pakan Lele Starter 1 kg": "catfish,fingerlings,feed",
+  "Pakan Lele Pembesaran 1 kg": "catfish,aquaculture,feed",
+  "Pakan Gurami 1 kg": "gourami,fish,pond",
+  "Pakan Nila 1 kg": "tilapia,fish,feed",
+  "Probiotik Kolam 100 ml": "fish,pond,aquaculture",
+  "Vitamin Ikan 100 ml": "ornamental,fish,aquarium",
+  "Mineral Ikan 250 gram": "fish,pond,water",
+  "Makanan Kucing Adult 1 kg": "adult,cat,dry-food",
+  "Makanan Kucing Kitten 500 gram": "kitten,cat,food",
+  "Makanan Anjing Adult 1 kg": "dog,dry-food",
+  "Pasir Kucing Bentonite 5 Liter": "cat,litter,sand",
+  "Snack Kucing 60 gram": "cat,treats,snack",
+  "Pakan Burung Kicau 500 gram": "songbird,bird-seed",
+  "Pakan Ikan Hias 100 gram": "ornamental,fish,food",
+  "Vitamin Kucing 30 ml": "cat,pet-care",
+  "Shampoo Hewan 250 ml": "pet-shampoo,grooming",
+  "Suplemen Burung 30 ml": "pet-bird,care"
 };
 
 function demoProductImage(name) {
-  const value = String(name || "").toLocaleLowerCase("id-ID");
-  if (/mulsa/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.mulch;
-  if (/^pupuk|kapur pertanian/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.fertilizer;
-  if (/benih|bibit/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.seedlings;
-  if (/cangkul|sekop|sprayer|gunting pangkas|selang air|gembor|garpu tanam|sarung tangan kebun/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.gardenTools;
-  if (/polybag/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.polybags;
-  if (/tray semai/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.seedTray;
-  if (/pot plastik/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.pottingSoil;
-  if (/pakan ayam|konsentrat sapi|mineral ternak|vitamin unggas|pakan kambing/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.poultryFeed;
-  if (/dedak|jagung giling/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.branFeed;
-  if (/pelet ikan|pakan lele|pakan gurami|pakan nila|probiotik kolam|vitamin ikan|mineral ikan|pakan ikan hias/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.fishFeed;
-  if (/makanan kucing|makanan anjing|pasir kucing|snack kucing|pakan burung|vitamin kucing|shampoo hewan|suplemen burung/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.petSupplies;
-  if (/media tanam/.test(value)) return DEMO_PRODUCT_IMAGE_URLS.pottingSoil;
-  // Untuk bahan perlindungan/nutrisi tanaman, gunakan visual tanaman netral,
-  // bukan foto kemasan bahan kimia yang bisa disalahartikan sebagai produk tertentu.
-  return DEMO_PRODUCT_IMAGE_URLS.plants;
+  const value = String(name || "").trim();
+  const tags = DEMO_PRODUCT_IMAGE_TAGS[value];
+  if (tags) {
+    const lock = Object.keys(DEMO_PRODUCT_IMAGE_TAGS).indexOf(value) + 101;
+    return `https://loremflickr.com/640/640/${tags}?lock=${lock}`;
+  }
+  // Non-demo/manual products are never assigned by this helper.
+  return "https://images.unsplash.com/photo-1416879595882-3373a0480b5b?auto=format&fit=crop&w=720&q=85";
 }
 
 
