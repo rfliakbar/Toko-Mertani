@@ -1215,6 +1215,17 @@ export class AuthStore extends DurableObject {
           UNIQUE(order_id, product_id)
         )
       `);
+      // Pengosongan sekali seluruh data operasional bersama Kasir/Gudang.
+      // Data login staf dan akun pelanggan sengaja dipertahankan.
+      if (!(await this.ctx.storage.get("business_data_reset_2026_12_20"))) {
+        for (const table of [
+          "catalog", "pos_sales", "purchase_receipts", "purchase_receipt_items",
+          "purchase_receipt_attachments", "shop_orders", "order_timeline",
+          "order_notifications", "order_prep_items", "order_reviews"
+        ]) this.ctx.storage.sql.exec(`DELETE FROM ${table}`);
+        await this.ctx.storage.put("business_data_reset_2026_12_20", true);
+      }
+
       await this.seedOwner();
     });
   }
