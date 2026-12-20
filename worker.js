@@ -2,11 +2,10 @@
  * AgriSuite ERP — backend autentikasi & RBAC.
  *
  * Berjalan di Cloudflare Workers di depan static assets yang sudah ada.
- * Data akun, sesi, dan log aktivitas disimpan di SQLite-backed Durable Object
+ * Data akun, sesi, katalog, dan transaksi disimpan di Cloudflare D1
  * (bukan localStorage / data dummy).
  */
 
-import { DurableObject } from "cloudflare:workers";
 import {
   calculateWeatherSafetyStock,
   fetchWeatherSnapshot,
@@ -729,12 +728,65 @@ function publicProduct(row, catalogUpdatedAt) {
 /* Durable Object — satu penyimpanan tetap untuk seluruh akun          */
 /* ------------------------------------------------------------------ */
 
-export class AuthStore extends DurableObject {
-  constructor(ctx, env) {
-    super(ctx, env);
+export class AuthStore {
+  constructor(env) {
     this.env = env;
-    ctx.blockConcurrencyWhile(async () => {
-      this.ctx.storage.sql.exec(`
+    this.db = env.DB;
+    this._initPromise = null;
+  }
+
+  async _ensureInit() {
+    if (!this._initPromise) {
+      this._initPromise = AuthStore._sharedInitPromise || this._init();
+      AuthStore._sharedInitPromise = this._initPromise;
+    }
+    return this._initPromise;
+  }
+
+  async _locked(fn) {
+    const prev = AuthStore._lockTail || Promise.resolve();
+    let release;
+    const cur = new Promise((resolve) => { release = resolve; });
+    AuthStore._lockTail = prev.then(() => cur);
+    await prev;
+    try {
+      return await fn();
+    } finally {
+      release();
+    }
+  }
+
+  async _q(sql, ...params) {
+    return (await this.db.prepare(sql).bind(...params).all()).results;
+  }
+
+  async _r(sql, ...params) {
+    await this.db.prepare(sql).bind(...params).run();
+  }
+
+  async q(sql, ...params) {
+    await this._ensureInit();
+    return this._q(sql, ...params);
+  }
+
+  async r(sql, ...params) {
+    await this._ensureInit();
+    return this._r(sql, ...params);
+  }
+
+  async kvGet(key) {
+    const rows = await this._q("SELECT value FROM kv_store WHERE key = ?", key);
+    if (!rows.length) return undefined;
+    try { return JSON.parse(rows[0].value); } catch { return rows[0].value; }
+  }
+
+  async kvPut(key, value) {
+    await this._r("INSERT OR REPLACE INTO kv_store (key, value) VALUES (?, ?)", key, JSON.stringify(value));
+  }
+
+  async _init() {
+    await this._r("CREATE TABLE IF NOT EXISTS kv_store (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+      await this._r(`
         CREATE TABLE IF NOT EXISTS users (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
@@ -746,7 +798,7 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS sessions (
           token_hash TEXT PRIMARY KEY,
           user_id TEXT NOT NULL,
@@ -754,7 +806,7 @@ export class AuthStore extends DurableObject {
           expires_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS activity_log (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           actor_id TEXT,
@@ -764,7 +816,7 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS customers (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
@@ -776,14 +828,14 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS catalog (
           id INTEGER PRIMARY KEY CHECK (id = 1),
           data TEXT NOT NULL,
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS weather_snapshots (
           id TEXT PRIMARY KEY,
           location_key TEXT NOT NULL,
@@ -794,11 +846,11 @@ export class AuthStore extends DurableObject {
           fetched_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_weather_snapshots_location
         ON weather_snapshots(location_key, fetched_at DESC)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS safety_stock_adjustments (
           id TEXT PRIMARY KEY,
           product_id TEXT NOT NULL,
@@ -810,11 +862,11 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_safety_adjustments_product
         ON safety_stock_adjustments(product_id, created_at DESC)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS purchase_receipts (
           id TEXT PRIMARY KEY,
           receipt_number TEXT NOT NULL UNIQUE,
@@ -843,15 +895,15 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_receipts_idempotency
         ON purchase_receipts(idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key <> ''
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_purchase_receipts_status_date
         ON purchase_receipts(status, purchase_date DESC, created_at DESC)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS purchase_receipt_items (
           id TEXT PRIMARY KEY,
           receipt_id TEXT NOT NULL,
@@ -864,11 +916,11 @@ export class AuthStore extends DurableObject {
           FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_purchase_items_receipt
         ON purchase_receipt_items(receipt_id)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS purchase_receipt_attachments (
           id TEXT PRIMARY KEY,
           receipt_id TEXT NOT NULL,
@@ -883,11 +935,11 @@ export class AuthStore extends DurableObject {
           FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_purchase_attachments_receipt
         ON purchase_receipt_attachments(receipt_id, uploaded_at DESC)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS shop_orders (
           id TEXT PRIMARY KEY,
           code TEXT NOT NULL UNIQUE,
@@ -908,7 +960,7 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS support_tickets (
           id TEXT PRIMARY KEY,
           code TEXT NOT NULL UNIQUE,
@@ -927,7 +979,7 @@ export class AuthStore extends DurableObject {
           updated_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS support_ticket_messages (
           id TEXT PRIMARY KEY,
           ticket_id TEXT NOT NULL,
@@ -939,16 +991,16 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)");
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)");
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)");
-      this.ctx.storage.sql.exec(`
+      await this._r("CREATE INDEX IF NOT EXISTS idx_support_tickets_customer ON support_tickets(customer_id, created_at DESC)");
+      await this._r("CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC)");
+      await this._r("CREATE INDEX IF NOT EXISTS idx_support_messages_ticket ON support_ticket_messages(ticket_id, created_at ASC)");
+      await this._r(`
         CREATE TABLE IF NOT EXISTS customer_password_attempts (
           customer_id TEXT NOT NULL,
           attempted_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_customer_password_attempts ON customer_password_attempts(customer_id, attempted_at)");
+      await this._r("CREATE INDEX IF NOT EXISTS idx_customer_password_attempts ON customer_password_attempts(customer_id, attempted_at)");
       // Migrasi additive untuk database yang sudah berisi pesanan lama.
       for (const sql of [
         "ALTER TABLE shop_orders ADD COLUMN payment_status TEXT NOT NULL DEFAULT 'belum_dibayar'",
@@ -964,22 +1016,20 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN shipping_quote_id TEXT",
         "ALTER TABLE shop_orders ADD COLUMN shipping_destination TEXT NOT NULL DEFAULT ''",
       ]) {
-        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+        try { await this._r(sql); } catch { /* kolom sudah ada */ }
       }
       // Kunci nomor telepon ternormalisasi: mengisi ulang baris lama agar
       // validasi duplikasi ikut memeriksa data yang sudah tersimpan, tanpa
       // mengubah nomor asli yang ditampilkan ke pelanggan.
       try {
-        const legacyPhoneRows = this.ctx.storage.sql
-          .exec("SELECT id, phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
-          .toArray();
+        const legacyPhoneRows = await this._q("SELECT id, phone FROM customers WHERE phone_key IS NULL OR phone_key = ''");
         for (const row of legacyPhoneRows) {
           const key = phoneIdentity(row.phone);
           if (key) {
-            this.ctx.storage.sql.exec("UPDATE customers SET phone_key = ? WHERE id = ?", key, row.id);
+            await this._r("UPDATE customers SET phone_key = ? WHERE id = ?", key, row.id);
           }
         }
-        this.ctx.storage.sql.exec(`
+        await this._r(`
           CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_key
           ON customers(phone_key) WHERE phone_key IS NOT NULL AND phone_key <> ''
         `);
@@ -987,11 +1037,11 @@ export class AuthStore extends DurableObject {
         // Duplikasi data lama tidak boleh memblokir startup; validasi aplikasi
         // tetap berjalan di registerCustomer.
       }
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_client_id
         ON shop_orders(client_id) WHERE client_id IS NOT NULL
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS pos_sales (
           id TEXT PRIMARY KEY,
           client_id TEXT NOT NULL UNIQUE,
@@ -1011,25 +1061,25 @@ export class AuthStore extends DurableObject {
           customer_phone TEXT NOT NULL DEFAULT ''
         )
       `);
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
-      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
+      await this._r("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
+      await this._r("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
       for (const sql of [
         "ALTER TABLE pos_sales ADD COLUMN customer_id TEXT",
         "ALTER TABLE pos_sales ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE pos_sales ADD COLUMN customer_phone TEXT NOT NULL DEFAULT ''",
       ]) {
-        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+        try { await this._r(sql); } catch { /* kolom sudah ada */ }
       }
 
       // Analitik internal: hanya ID acak, perangkat kasar, dan event — tanpa data pribadi.
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS web_visitors (
           token_hash TEXT PRIMARY KEY,
           created_at INTEGER NOT NULL,
           last_seen INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS web_sessions (
           id TEXT PRIMARY KEY,
           visitor_hash TEXT NOT NULL,
@@ -1042,10 +1092,10 @@ export class AuthStore extends DurableObject {
           pageviews INTEGER NOT NULL DEFAULT 0
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_web_sessions_visitor ON web_sessions(visitor_hash)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS analytics_events (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           session_id TEXT NOT NULL DEFAULT '',
@@ -1058,19 +1108,19 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_analytics_purchase_order
         ON analytics_events(order_id) WHERE event = 'purchase' AND order_id IS NOT NULL
       `);
 
       // Ongkir: kuota harian, kutipan tarif dari RajaOngkir, dan cache lokasi asal.
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS shipping_checks (
           id TEXT PRIMARY KEY,
           identity_key TEXT NOT NULL,
@@ -1082,10 +1132,10 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_shipping_checks_identity ON shipping_checks(identity_key, day)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS shipping_quotes (
           id TEXT PRIMARY KEY,
           check_id TEXT NOT NULL,
@@ -1105,10 +1155,10 @@ export class AuthStore extends DurableObject {
           created_at INTEGER NOT NULL
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_shipping_quotes_identity ON shipping_quotes(identity_key, created_at)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS shipping_settings (
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL,
@@ -1147,9 +1197,9 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shipping_quotes ADD COLUMN address_fingerprint TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE shipping_quotes ADD COLUMN items_fingerprint TEXT NOT NULL DEFAULT ''",
       ]) {
-        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+        try { await this._r(sql); } catch { /* kolom sudah ada */ }
       }
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_shop_orders_customer_id ON shop_orders(customer_id)
       `);
       for (const sql of [
@@ -1157,16 +1207,16 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN customer_account_email TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE shop_orders ADD COLUMN customer_account_phone TEXT NOT NULL DEFAULT ''",
       ]) {
-        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+        try { await this._r(sql); } catch { /* kolom sudah ada */ }
       }
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         UPDATE shop_orders
         SET customer_id = (SELECT c.id FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email)) LIMIT 1)
         WHERE (customer_id IS NULL OR customer_id = '')
           AND email IS NOT NULL AND trim(email) <> ''
           AND (SELECT COUNT(*) FROM customers c WHERE lower(trim(c.email)) = lower(trim(shop_orders.email))) = 1
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         UPDATE shop_orders
         SET customer_account_name = COALESCE(NULLIF(customer_account_name, ''), (SELECT c.name FROM customers c WHERE c.id = shop_orders.customer_id)),
             customer_account_email = COALESCE(NULLIF(customer_account_email, ''), (SELECT c.email FROM customers c WHERE c.id = shop_orders.customer_id)),
@@ -1174,7 +1224,7 @@ export class AuthStore extends DurableObject {
         WHERE customer_id IS NOT NULL
       `);
 
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS order_timeline (
           id TEXT PRIMARY KEY,
           order_id TEXT NOT NULL,
@@ -1189,10 +1239,10 @@ export class AuthStore extends DurableObject {
           UNIQUE(order_id, stage)
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_order_timeline_order ON order_timeline(order_id, created_at)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS order_notifications (
           id TEXT PRIMARY KEY,
           order_id TEXT NOT NULL,
@@ -1212,10 +1262,10 @@ export class AuthStore extends DurableObject {
           UNIQUE(order_id, stage)
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE INDEX IF NOT EXISTS idx_order_notifications_order ON order_notifications(order_id, created_at)
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS order_prep_items (
           id TEXT PRIMARY KEY,
           order_id TEXT NOT NULL,
@@ -1229,7 +1279,7 @@ export class AuthStore extends DurableObject {
           UNIQUE(order_id, product_id)
         )
       `);
-      this.ctx.storage.sql.exec(`
+      await this._r(`
         CREATE TABLE IF NOT EXISTS order_reviews (
           id TEXT PRIMARY KEY,
           order_id TEXT NOT NULL,
@@ -1245,29 +1295,26 @@ export class AuthStore extends DurableObject {
       `);
       // Pengosongan sekali seluruh data operasional bersama Kasir/Gudang.
       // Data login staf dan akun pelanggan sengaja dipertahankan.
-      if (!(await this.ctx.storage.get("business_data_reset_2026_12_20"))) {
+      if (!(await this.kvGet("business_data_reset_2026_12_20"))) {
         for (const table of [
           "purchase_receipt_attachments", "purchase_receipt_items", "purchase_receipts",
           "order_prep_items", "order_notifications", "order_timeline",
           "order_reviews", "shop_orders", "pos_sales", "catalog"
-        ]) this.ctx.storage.sql.exec(`DELETE FROM ${table}`);
-        await this.ctx.storage.put("business_data_reset_2026_12_20", true);
+        ]) await this._r(`DELETE FROM ${table}`);
+        await this.kvPut("business_data_reset_2026_12_20", true);
       }
 
       await this.seedOwner();
-    });
   }
 
   async seedOwner() {
-    const existing = this.ctx.storage.sql
-      .exec("SELECT id FROM users WHERE role = 'owner' LIMIT 1")
-      .toArray();
+    const existing = await this._q("SELECT id FROM users WHERE role = 'owner' LIMIT 1");
     if (existing.length) return;
 
     const email = normalizeEmail(this.env.INITIAL_OWNER_EMAIL || "admin@tokotani.id");
     const password = this.env.INITIAL_OWNER_PASSWORD || "admin123";
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this._r(
       `INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'owner', 1, ?, ?)`,
       "usr_owner",
@@ -1280,9 +1327,7 @@ export class AuthStore extends DurableObject {
   }
 
   async authenticate(email, password) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM users WHERE email = ? LIMIT 1", normalizeEmail(email))
-      .toArray()[0];
+    const row = (await this.q("SELECT * FROM users WHERE email = ? LIMIT 1", normalizeEmail(email)))[0];
     if (!row || !row.active) return { ok: false, error: "Email atau password salah." };
     const valid = await verifyPassword(password, row.password_hash);
     if (!valid) return { ok: false, error: "Email atau password salah." };
@@ -1293,14 +1338,14 @@ export class AuthStore extends DurableObject {
     const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     const tokenHash = await sha256Hex(token);
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
       tokenHash,
       userId,
       now,
       now + SESSION_TTL_MS,
     );
-    this.ctx.storage.sql.exec("DELETE FROM sessions WHERE expires_at <= ?", now);
+    await this.r("DELETE FROM sessions WHERE expires_at <= ?", now);
     return token;
   }
 
@@ -1308,48 +1353,42 @@ export class AuthStore extends DurableObject {
     if (!token) return null;
     const tokenHash = await sha256Hex(token);
     const now = Date.now();
-    const row = this.ctx.storage.sql
-      .exec(
+    const row = (await this.q(
         `SELECT u.* FROM sessions s
          JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1
          LIMIT 1`,
         tokenHash,
         now,
-      )
-      .toArray()[0];
+      ))[0];
     if (row) return publicUser(row);
 
-    const customer = this.ctx.storage.sql
-      .exec(
+    const customer = (await this.q(
         `SELECT c.* FROM sessions s
          JOIN customers c ON c.id = s.user_id
          WHERE s.token_hash = ? AND s.expires_at > ? AND c.active = 1
          LIMIT 1`,
         tokenHash,
         now,
-      )
-      .toArray()[0];
+      ))[0];
     return customer ? publicCustomer(customer) : null;
   }
 
   async destroySession(token) {
     if (!token) return;
-    this.ctx.storage.sql.exec(
+    await this.r(
       "DELETE FROM sessions WHERE token_hash = ?",
       await sha256Hex(token),
     );
   }
 
   async listEmployees() {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM users WHERE role <> 'owner' ORDER BY created_at DESC")
-      .toArray()
+    return await this.q("SELECT * FROM users WHERE role <> 'owner' ORDER BY created_at DESC")
       .map(publicUser);
   }
 
   async findUser(id) {
-    return this.ctx.storage.sql.exec("SELECT * FROM users WHERE id = ? LIMIT 1", id).toArray()[0];
+    return (await this.q("SELECT * FROM users WHERE id = ? LIMIT 1", id))[0];
   }
 
   async createEmployee(input) {
@@ -1370,7 +1409,7 @@ export class AuthStore extends DurableObject {
 
     const id = crypto.randomUUID();
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
       id,
@@ -1385,9 +1424,7 @@ export class AuthStore extends DurableObject {
   }
 
   async findUserByEmail(email) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM users WHERE email = ? LIMIT 1", normalizeEmail(email))
-      .toArray()[0];
+    return (await this.q("SELECT * FROM users WHERE email = ? LIMIT 1", normalizeEmail(email)))[0];
   }
 
   async updateEmployee(id, input) {
@@ -1415,7 +1452,7 @@ export class AuthStore extends DurableObject {
       passwordHash = await hashPassword(String(input.password));
     }
 
-    this.ctx.storage.sql.exec(
+    await this.r(
       `UPDATE users SET name = ?, email = ?, role = ?, active = ?, password_hash = ?, updated_at = ?
        WHERE id = ?`,
       name,
@@ -1427,7 +1464,7 @@ export class AuthStore extends DurableObject {
       id,
     );
     if (!active) {
-      this.ctx.storage.sql.exec("DELETE FROM sessions WHERE user_id = ?", id);
+      await this.r("DELETE FROM sessions WHERE user_id = ?", id);
     }
     return { ok: true, user: publicUser(await this.findUser(id)) };
   }
@@ -1435,13 +1472,13 @@ export class AuthStore extends DurableObject {
   async deleteEmployee(id) {
     const row = await this.findUser(id);
     if (!row || row.role === "owner") return { ok: false, error: "Karyawan tidak ditemukan." };
-    this.ctx.storage.sql.exec("DELETE FROM sessions WHERE user_id = ?", id);
-    this.ctx.storage.sql.exec("DELETE FROM users WHERE id = ?", id);
+    await this.r("DELETE FROM sessions WHERE user_id = ?", id);
+    await this.r("DELETE FROM users WHERE id = ?", id);
     return { ok: true };
   }
 
   async log(actor, action, detail) {
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO activity_log (actor_id, actor_name, action, detail, created_at)
        VALUES (?, ?, ?, ?, ?)`,
       actor ? actor.id : null,
@@ -1452,31 +1489,11 @@ export class AuthStore extends DurableObject {
     );
   }
 
-  // TEMPORER: dump seluruh tabel untuk migrasi ke D1, lalu dicabut.
-  async dumpAllTables() {
-    const tables = [
-      "users", "activity_log", "customers", "catalog", "weather_snapshots",
-      "safety_stock_adjustments", "purchase_receipts", "purchase_receipt_items",
-      "purchase_receipt_attachments", "shop_orders", "support_tickets",
-      "support_ticket_messages", "customer_password_attempts", "pos_sales",
-      "web_visitors", "web_sessions", "analytics_events", "shipping_checks",
-      "shipping_quotes", "shipping_settings", "order_timeline",
-      "order_notifications", "order_prep_items", "order_reviews", "storefront_banners",
-    ];
-    const out = {};
-    for (const table of tables) {
-      out[table] = this.ctx.storage.sql.exec(`SELECT * FROM ${table}`).toArray();
-    }
-    return out;
-  }
-
   async listActivity(limit = 20) {
-    return this.ctx.storage.sql
-      .exec(
+    return await this.q(
         "SELECT * FROM activity_log ORDER BY created_at DESC LIMIT ?",
         Math.min(Math.max(Number(limit) || 20, 1), 100),
-      )
-      .toArray();
+      );
   }
 
   /* ------------------------------------------------------------------ */
@@ -1492,7 +1509,7 @@ export class AuthStore extends DurableObject {
     if (!isValidEmail(email)) return { ok: false, error: "Format email tidak valid." };
     if (!whatsapp.ok) return { ok: false, error: whatsapp.error };
 
-    const current = this.ctx.storage.sql.exec("SELECT id FROM customers WHERE id = ? LIMIT 1", id).toArray()[0];
+    const current = (await this.q("SELECT id FROM customers WHERE id = ? LIMIT 1", id))[0];
     if (!current) return { ok: false, error: "Akun pelanggan tidak ditemukan." };
     const customerEmail = await this.findCustomerByEmail(email);
     if (customerEmail && customerEmail.id !== id) return { ok: false, error: "Email sudah digunakan akun lain." };
@@ -1500,16 +1517,16 @@ export class AuthStore extends DurableObject {
 
     const phone = whatsapp.value;
     const phoneKey = phoneIdentity(phone);
-    const phoneConflict = this.ctx.storage.sql.exec(
+    const phoneConflict = (await this.q(
       "SELECT id FROM customers WHERE phone_key = ? AND id <> ? LIMIT 1", phoneKey, id
-    ).toArray()[0];
-    const legacyConflict = this.ctx.storage.sql.exec(
+    ))[0];
+    const legacyConflict = (await this.q(
       "SELECT id, phone FROM customers WHERE id <> ? AND (phone_key IS NULL OR phone_key = '')", id
-    ).toArray().some((row) => phoneIdentity(row.phone) === phoneKey);
+    )).some((row) => phoneIdentity(row.phone) === phoneKey);
     if (phoneConflict || legacyConflict) return { ok: false, error: "Nomor telepon sudah digunakan akun lain." };
 
     try {
-      this.ctx.storage.sql.exec(
+      await this.r(
         "UPDATE customers SET name = ?, email = ?, phone = ?, phone_key = ?, updated_at = ? WHERE id = ?",
         name, email, phone, phoneKey || null, Date.now(), id
       );
@@ -1523,34 +1540,34 @@ export class AuthStore extends DurableObject {
       }
       throw error;
     }
-    const row = this.ctx.storage.sql.exec("SELECT * FROM customers WHERE id = ? LIMIT 1", id).toArray()[0];
+    const row = (await this.q("SELECT * FROM customers WHERE id = ? LIMIT 1", id))[0];
     return { ok: true, customer: publicCustomer(row) };
   }
 
   async changeCustomerPassword(customerId, oldPassword, newPassword) {
     const id = String(customerId || "");
-    const row = this.ctx.storage.sql.exec("SELECT * FROM customers WHERE id = ? AND active = 1 LIMIT 1", id).toArray()[0];
+    const row = (await this.q("SELECT * FROM customers WHERE id = ? AND active = 1 LIMIT 1", id))[0];
     if (!row) return { ok: false, error: "Akun pelanggan tidak ditemukan." };
     const now = Date.now();
-    this.ctx.storage.sql.exec("DELETE FROM customer_password_attempts WHERE attempted_at < ?", now - 15 * 60 * 1000);
-    const recentAttempts = this.ctx.storage.sql.exec(
+    await this.r("DELETE FROM customer_password_attempts WHERE attempted_at < ?", now - 15 * 60 * 1000);
+    const recentAttempts = (await this.q(
       "SELECT COUNT(*) AS total FROM customer_password_attempts WHERE customer_id = ? AND attempted_at >= ?",
       id, now - 15 * 60 * 1000
-    ).toArray()[0];
+    ))[0];
     if (Number(recentAttempts && recentAttempts.total) >= 5) {
       return { ok: false, error: "Terlalu banyak percobaan. Coba kembali setelah 15 menit." };
     }
     if (typeof oldPassword !== "string" || !oldPassword || !(await verifyPassword(oldPassword, row.password_hash))) {
-      this.ctx.storage.sql.exec("INSERT INTO customer_password_attempts (customer_id, attempted_at) VALUES (?, ?)", id, now);
+      await this.r("INSERT INTO customer_password_attempts (customer_id, attempted_at) VALUES (?, ?)", id, now);
       return { ok: false, error: "Password lama tidak sesuai." };
     }
-    this.ctx.storage.sql.exec("DELETE FROM customer_password_attempts WHERE customer_id = ?", id);
+    await this.r("DELETE FROM customer_password_attempts WHERE customer_id = ?", id);
     if (!isStrongPassword(newPassword)) {
       return { ok: false, error: "Password baru minimal 8 karakter dan harus memuat huruf besar, huruf kecil, angka, serta simbol." };
     }
     if (oldPassword === newPassword) return { ok: false, error: "Password baru harus berbeda dari password lama." };
     const passwordHash = await hashPassword(newPassword);
-    this.ctx.storage.sql.exec(
+    await this.r(
       "UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?",
       passwordHash, Date.now(), id
     );
@@ -1569,10 +1586,10 @@ export class AuthStore extends DurableObject {
     let orderId = "";
     let orderCode = "";
     if (input.orderId) {
-      const order = this.ctx.storage.sql.exec(
+      const order = (await this.q(
         "SELECT id, code FROM shop_orders WHERE (id = ? OR code = ?) AND customer_id = ? LIMIT 1",
         String(input.orderId), String(input.orderId), customer.id
-      ).toArray()[0];
+      ))[0];
       if (!order) return { ok: false, error: "Pesanan tidak ditemukan pada akun Anda." };
       orderId = order.id;
       orderCode = order.code;
@@ -1606,62 +1623,62 @@ export class AuthStore extends DurableObject {
     const id = "tkt_" + crypto.randomUUID();
     const code = "MRT-" + new Date().getFullYear() + "-" + crypto.randomUUID().slice(0, 8).toUpperCase();
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO support_tickets
        (id, code, customer_id, order_id, order_code, category, subject, description, status, attachment_data, attachment_mime, attachment_name, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'menunggu_ditinjau', ?, ?, ?, ?, ?)`,
       id, code, customer.id, orderId || null, orderCode, category, subject, description,
       attachmentData, attachmentMime, attachmentName, now, now
     );
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO support_ticket_messages
        (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
        VALUES (?, ?, ?, 'customer', ?, ?, 'message', ?)`,
       "msg_" + crypto.randomUUID(), id, customer.id, customer.name, description, now
     );
-    return { ok: true, ticket: this.getSupportTicket(id, customer.id, false) };
+    return { ok: true, ticket: await this.getSupportTicket(id, customer.id, false) };
   }
 
-  getSupportAttachment(id, customerId = "", staff = false) {
-    const row = this.ctx.storage.sql.exec(
+  async getSupportAttachment(id, customerId = "", staff = false) {
+    const row = (await this.q(
       "SELECT customer_id, attachment_data, attachment_mime, attachment_name FROM support_tickets WHERE id = ? LIMIT 1",
       String(id)
-    ).toArray()[0];
+    ))[0];
     if (!row || (!staff && row.customer_id !== customerId) || !row.attachment_data) return null;
     return { dataBase64: row.attachment_data, mimeType: row.attachment_mime, name: row.attachment_name };
   }
 
-  getSupportTicket(id, customerId = "", staff = false) {
-    const row = this.ctx.storage.sql.exec(
+  async getSupportTicket(id, customerId = "", staff = false) {
+    const row = (await this.q(
       `SELECT t.id, t.code, t.customer_id, t.order_id, t.order_code, t.category, t.subject, t.description,
               t.status, t.rejection_reason, t.attachment_mime, t.attachment_name, t.created_at, t.updated_at,
               c.name AS customer_name, c.email AS customer_email, c.phone AS customer_phone
        FROM support_tickets t LEFT JOIN customers c ON c.id = t.customer_id
        WHERE t.id = ? LIMIT 1`,
       String(id)
-    ).toArray()[0];
+    ))[0];
     if (!row || (!staff && row.customer_id !== customerId)) return null;
-    const messages = this.ctx.storage.sql.exec(
+    const messages = await this.q(
       "SELECT id, sender_role, sender_name, message, message_type, created_at FROM support_ticket_messages WHERE ticket_id = ? ORDER BY created_at ASC",
       row.id
-    ).toArray();
+    );
     return { ...row, messages };
   }
 
-  listSupportTickets(customerId = "", staff = false) {
+  async listSupportTickets(customerId = "", staff = false) {
     const rows = staff
-      ? this.ctx.storage.sql.exec(`SELECT t.id, t.code, t.customer_id, t.order_id, t.order_code, t.category, t.subject, t.description,
+      ? await this.q(`SELECT t.id, t.code, t.customer_id, t.order_id, t.order_code, t.category, t.subject, t.description,
           t.status, t.rejection_reason, t.created_at, t.updated_at, c.name AS customer_name, c.email AS customer_email
           FROM support_tickets t LEFT JOIN customers c ON c.id = t.customer_id
-          ORDER BY t.updated_at DESC LIMIT 300`).toArray()
-      : this.ctx.storage.sql.exec("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 100", customerId).toArray();
+          ORDER BY t.updated_at DESC LIMIT 300`)
+      : await this.q("SELECT id, code, customer_id, order_id, order_code, category, subject, description, status, rejection_reason, created_at, updated_at FROM support_tickets WHERE customer_id = ? ORDER BY updated_at DESC LIMIT 100", customerId);
     return rows;
   }
 
   async addSupportMessage(ticketId, actor, message) {
     const text = cleanText(message, 3000);
     if (text.length < 2) return { ok: false, error: "Balasan minimal 2 karakter." };
-    const row = this.ctx.storage.sql.exec("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)).toArray()[0];
+    const row = (await this.q("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)))[0];
     if (!row || (actor.role === "customer" && row.customer_id !== actor.id)) {
       return { ok: false, error: "Laporan tidak ditemukan." };
     }
@@ -1669,40 +1686,38 @@ export class AuthStore extends DurableObject {
       return { ok: false, error: "Laporan yang sudah ditutup tidak menerima balasan." };
     }
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO support_ticket_messages
        (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'message', ?)`,
       "msg_" + crypto.randomUUID(), row.id, actor.id, actor.role, actor.name, text, now
     );
     const nextStatus = actor.role === "customer" ? "menunggu_ditinjau" : "menunggu_informasi_pelanggan";
-    this.ctx.storage.sql.exec("UPDATE support_tickets SET status = ?, updated_at = ? WHERE id = ?", nextStatus, now, row.id);
-    return { ok: true, ticket: this.getSupportTicket(row.id, actor.id, actor.role !== "customer") };
+    await this.r("UPDATE support_tickets SET status = ?, updated_at = ? WHERE id = ?", nextStatus, now, row.id);
+    return { ok: true, ticket: await this.getSupportTicket(row.id, actor.id, actor.role !== "customer") };
   }
 
-  updateSupportTicketStatus(ticketId, actor, status, reason = "") {
+  async updateSupportTicketStatus(ticketId, actor, status, reason = "") {
     const allowed = ["menunggu_ditinjau", "sedang_diproses", "menunggu_informasi_pelanggan", "selesai", "ditolak"];
     if (!allowed.includes(status)) return { ok: false, error: "Status laporan tidak valid." };
-    const row = this.ctx.storage.sql.exec("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)).toArray()[0];
+    const row = (await this.q("SELECT * FROM support_tickets WHERE id = ? LIMIT 1", String(ticketId)))[0];
     if (!row) return { ok: false, error: "Laporan tidak ditemukan." };
     const rejectionReason = status === "ditolak" ? cleanText(reason, 500) : "";
     if (status === "ditolak" && rejectionReason.length < 5) return { ok: false, error: "Alasan penolakan wajib diisi minimal 5 karakter." };
     const now = Date.now();
-    this.ctx.storage.sql.exec("UPDATE support_tickets SET status = ?, rejection_reason = ?, updated_at = ? WHERE id = ?", status, rejectionReason, now, row.id);
-    this.ctx.storage.sql.exec(
+    await this.r("UPDATE support_tickets SET status = ?, rejection_reason = ?, updated_at = ? WHERE id = ?", status, rejectionReason, now, row.id);
+    await this.r(
       `INSERT INTO support_ticket_messages
        (id, ticket_id, sender_id, sender_role, sender_name, message, message_type, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'status', ?)`,
       "msg_" + crypto.randomUUID(), row.id, actor.id, actor.role, actor.name,
       "Status laporan diperbarui menjadi " + status + (rejectionReason ? ". Alasan: " + rejectionReason : ""), now
     );
-    return { ok: true, ticket: this.getSupportTicket(row.id, "", true) };
+    return { ok: true, ticket: await this.getSupportTicket(row.id, "", true) };
   }
 
   async findCustomerByEmail(email) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM customers WHERE email = ? LIMIT 1", normalizeEmail(email))
-      .toArray()[0];
+    return (await this.q("SELECT * FROM customers WHERE email = ? LIMIT 1", normalizeEmail(email)))[0];
   }
 
   /** Cek duplikasi akun untuk validasi frontend; registerCustomer tetap otoritatif. */
@@ -1711,27 +1726,23 @@ export class AuthStore extends DurableObject {
     const whatsapp = normalizeWhatsapp(input.phone);
     const emailTaken = email ? Boolean(await this.findCustomerByEmail(email)) : false;
     const phoneTaken = whatsapp.ok
-      ? this.phoneKeyTaken(phoneIdentity(whatsapp.value)) || this.legacyPhoneTaken(whatsapp.value)
+      ? (await this.phoneKeyTaken(phoneIdentity(whatsapp.value))) || (await this.legacyPhoneTaken(whatsapp.value))
       : false;
     return { emailTaken, phoneTaken };
   }
 
-  phoneKeyTaken(phoneKey) {
+  async phoneKeyTaken(phoneKey) {
     if (!phoneKey) return false;
     return Boolean(
-      this.ctx.storage.sql
-        .exec("SELECT id FROM customers WHERE phone_key = ? LIMIT 1", phoneKey)
-        .toArray()[0],
+      (await this.q("SELECT id FROM customers WHERE phone_key = ? LIMIT 1", phoneKey))[0],
     );
   }
 
   /** Baris lama/offline bisa belum punya phone_key; bandingkan bentuk kanoniknya. */
-  legacyPhoneTaken(phone) {
+  async legacyPhoneTaken(phone) {
     const key = phoneIdentity(phone);
     if (!key) return false;
-    return this.ctx.storage.sql
-      .exec("SELECT phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
-      .toArray()
+    return await this.q("SELECT phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
       .some((row) => phoneIdentity(row.phone) === key);
   }
 
@@ -1756,7 +1767,7 @@ export class AuthStore extends DurableObject {
     const passwordHash = await hashPassword(password);
     // blockConcurrencyWhile membuat pemeriksaan dan penyisipan berjalan atomik:
     // dua pendaftaran bersamaan tidak dapat memakai email/nomor yang sama.
-    return this.ctx.blockConcurrencyWhile(() =>
+    return this._locked(() =>
       this.insertCustomerLocked({
         name,
         email,
@@ -1772,7 +1783,7 @@ export class AuthStore extends DurableObject {
       return { ok: false, error: "Email tersebut dipakai akun staf. Gunakan email lain." };
     }
     const emailTaken = Boolean(await this.findCustomerByEmail(email));
-    const phoneTaken = this.phoneKeyTaken(phoneKey) || this.legacyPhoneTaken(whatsapp.value);
+    const phoneTaken = (await this.phoneKeyTaken(phoneKey)) || (await this.legacyPhoneTaken(whatsapp.value));
     if (emailTaken && phoneTaken) {
       return {
         ok: false,
@@ -1792,7 +1803,7 @@ export class AuthStore extends DurableObject {
     const id = "cus_" + crypto.randomUUID();
     const now = Date.now();
     try {
-      this.ctx.storage.sql.exec(
+      await this.r(
         `INSERT INTO customers (id, name, email, phone, phone_key, password_hash, active, created_at, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
         id,
@@ -1829,9 +1840,9 @@ export class AuthStore extends DurableObject {
   }
 
   async getStorefrontBanners() {
-    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
-    const rows = this.ctx.storage.sql.exec("SELECT data FROM storefront_banners ORDER BY sort_order ASC").toArray();
-    if (!rows.length && !(await this.ctx.storage.get("storefront_banners_initialized"))) {
+    await this.r("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
+    const rows = await this.q("SELECT data FROM storefront_banners ORDER BY sort_order ASC");
+    if (!rows.length && !(await this.kvGet("storefront_banners_initialized"))) {
       return [
         { id: "default-nataru", title: "Selamat Natal dan Tahun Baru", alt: "Poster Selamat Natal dan Tahun Baru dari Toko Pertanian MERTANI", image: "/toko/assets/banner-selamat-nataru.png", link: "", active: true },
         { id: "default-produk-baru", title: "Produk Baru", alt: "Poster produk baru Toko Pertanian MERTANI", image: "/toko/assets/banner-produk-baru.png", link: "", active: true },
@@ -1842,12 +1853,12 @@ export class AuthStore extends DurableObject {
   }
 
   async setStorefrontBanners(banners) {
-    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
-    this.ctx.storage.sql.exec("DELETE FROM storefront_banners");
-    banners.forEach((banner, index) => {
-      this.ctx.storage.sql.exec("INSERT INTO storefront_banners (id, data, sort_order) VALUES (?, ?, ?)", banner.id, JSON.stringify(banner), index);
-    });
-    await this.ctx.storage.put("storefront_banners_initialized", true);
+    await this.r("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
+    await this.r("DELETE FROM storefront_banners");
+    for (const [index, banner] of banners.entries()) {
+      await this.r("INSERT INTO storefront_banners (id, data, sort_order) VALUES (?, ?, ?)", banner.id, JSON.stringify(banner), index);
+    }
+    await this.kvPut("storefront_banners_initialized", true);
     return banners;
   }
 
@@ -1977,7 +1988,7 @@ export class AuthStore extends DurableObject {
     const now = Date.now();
     const dummyHash = await hashPassword("demo-account-disabled-" + crypto.randomUUID());
     for (const [id, name, email, phone, address] of customers) {
-      this.ctx.storage.sql.exec(
+      await this.r(
         "INSERT OR IGNORE INTO customers (id, name, email, phone, password_hash, active, created_at, updated_at, customer_type, address) VALUES (?, ?, ?, ?, ?, 1, ?, ?, 'demo', ?)",
         id, name, email, phone, dummyHash, now, now, address
       );
@@ -1997,7 +2008,7 @@ export class AuthStore extends DurableObject {
       const customer = customers[index%customers.length];
       const createdAt = now-(index*2+1)*86400000;
       const suffix = String(index+1).padStart(3,"0");
-      this.ctx.storage.sql.exec(
+      await this.r(
         "INSERT OR IGNORE INTO pos_sales (id, client_id, invoice, payment, payment_label, subtotal, discount, tax, total, items, cashier, source, created_at, customer_id, customer_name, customer_phone) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'Data Demo', 'demo', ?, ?, ?, ?)",
         "demo_sale_"+suffix, "demo-client-"+suffix, "DEMO-INV-"+suffix, payment[0], payment[1],
         subtotal, discount, total, JSON.stringify(items), createdAt, customer[0], customer[1], customer[3]
@@ -2007,9 +2018,7 @@ export class AuthStore extends DurableObject {
   }
 
   async getCatalog() {
-    const row = this.ctx.storage.sql
-      .exec("SELECT data, updated_at FROM catalog WHERE id = 1 LIMIT 1")
-      .toArray()[0];
+    const row = (await this.q("SELECT data, updated_at FROM catalog WHERE id = 1 LIMIT 1"))[0];
     if (row) {
       try {
         const parsed = JSON.parse(row.data);
@@ -2020,7 +2029,7 @@ export class AuthStore extends DurableObject {
           .map((product) => ({ ...product, ...normalizeWeatherProductFields(product, product) }));
         if (products.length !== storedProducts.length) {
           const now = Date.now();
-          this.ctx.storage.sql.exec(
+          await this.r(
             "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
             JSON.stringify(products), now,
           );
@@ -2032,7 +2041,7 @@ export class AuthStore extends DurableObject {
       }
     }
     const now = Date.now(), products = [];
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
       JSON.stringify(products), now,
     );
@@ -2073,7 +2082,7 @@ export class AuthStore extends DurableObject {
         updatedAt: Date.now(),
         };
       });
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
       JSON.stringify(products),
       Date.now(),
@@ -2101,17 +2110,15 @@ export class AuthStore extends DurableObject {
     };
   }
 
-  latestWeatherSnapshot(locationKey) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM weather_snapshots WHERE location_key = ? ORDER BY fetched_at DESC LIMIT 1", locationKey)
-      .toArray()[0];
+  async latestWeatherSnapshot(locationKey) {
+    const row = (await this.q("SELECT * FROM weather_snapshots WHERE location_key = ? ORDER BY fetched_at DESC LIMIT 1", locationKey))[0];
     return this.weatherSnapshotFromRow(row);
   }
 
-  saveWeatherSnapshot(snapshot) {
+  async saveWeatherSnapshot(snapshot) {
     const now = Date.now();
     const id = crypto.randomUUID();
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT INTO weather_snapshots (id, location_key, rain_mm, humidity_pct, temp_c, source, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
       id,
       snapshot.location_key || snapshot.locationKey || "default",
@@ -2132,10 +2139,10 @@ export class AuthStore extends DurableObject {
     });
   }
 
-  recordSafetyAdjustment({ productId, oldMinStock, newMinStock, multiplier, reason, mode }) {
+  async recordSafetyAdjustment({ productId, oldMinStock, newMinStock, multiplier, reason, mode }) {
     const id = crypto.randomUUID();
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT INTO safety_stock_adjustments (id, product_id, old_min_stock, new_min_stock, multiplier, reason, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       id,
       String(productId),
@@ -2149,17 +2156,17 @@ export class AuthStore extends DurableObject {
     return { id, productId: String(productId), createdAt: new Date(now).toISOString() };
   }
 
-  listSafetyAdjustments(productId = "", limit = 50) {
+  async listSafetyAdjustments(productId = "", limit = 50) {
     const safeLimit = Math.min(200, Math.max(1, Math.floor(Number(limit) || 50)));
     const rows = productId
-      ? this.ctx.storage.sql.exec(
+      ? await this.q(
           "SELECT * FROM safety_stock_adjustments WHERE product_id = ? ORDER BY created_at DESC LIMIT ?",
           String(productId), safeLimit,
-        ).toArray()
-      : this.ctx.storage.sql.exec(
+        )
+      : await this.q(
           "SELECT * FROM safety_stock_adjustments ORDER BY created_at DESC LIMIT ?",
           safeLimit,
-        ).toArray();
+        );
     return rows.map((row) => ({
       id: row.id,
       productId: row.product_id,
@@ -2186,7 +2193,7 @@ export class AuthStore extends DurableObject {
     const mode = weatherMode(env);
     const locationKey = this.weatherLocationKey(env);
     const { products } = await this.getCatalog();
-    const latest = this.latestWeatherSnapshot(locationKey);
+    const latest = await this.latestWeatherSnapshot(locationKey);
 
     if (mode === "off") {
       return { mode, weather: latest, stale: false, fetched: false, adjusted: [], skipped: true, products };
@@ -2222,7 +2229,7 @@ export class AuthStore extends DurableObject {
             fetchFn,
           });
         }
-        weatherRow = this.saveWeatherSnapshot(snapshot);
+        weatherRow = await this.saveWeatherSnapshot(snapshot);
         fetched = true;
         stale = false;
       } catch (e) {
@@ -2242,7 +2249,8 @@ export class AuthStore extends DurableObject {
       temp_c: weatherRow.temp_c,
     };
     const adjusted = [];
-    const updated = products.map((product) => {
+    const updated = [];
+    for (const product of products) {
       const fields = normalizeWeatherProductFields(product, product);
       const oldEffective = fields.effectiveMinStock;
       const result = calculateWeatherSafetyStock({
@@ -2257,8 +2265,8 @@ export class AuthStore extends DurableObject {
         lastAdjustedAt: fields.lastWeatherAdjustedAt,
         weather,
       });
-      if (result.effectiveMinStock === oldEffective) return product;
-      const record = this.recordSafetyAdjustment({
+      if (result.effectiveMinStock === oldEffective) { updated.push(product); continue; }
+      const record = await this.recordSafetyAdjustment({
         productId: product.id,
         oldMinStock: oldEffective,
         newMinStock: result.effectiveMinStock,
@@ -2278,16 +2286,16 @@ export class AuthStore extends DurableObject {
         reason: result.reasonLabel || result.reason,
         mode,
       });
-      if (mode !== "live") return product;
-      return {
+      if (mode !== "live") { updated.push(product); continue; }
+      updated.push({
         ...product,
         ...fields,
         effectiveMinStock: result.effectiveMinStock,
         weatherMultiplier: result.multiplier,
         lastWeatherReason: result.reasonLabel || result.reason,
         lastWeatherAdjustedAt: new Date().toISOString(),
-      };
-    });
+      });
+    }
 
     let savedProducts = products;
     if (mode === "live" && adjusted.length) {
@@ -2298,7 +2306,7 @@ export class AuthStore extends DurableObject {
     return { mode, weather: weatherRow, stale, fetched, error, adjusted, products: savedProducts };
   }
 
-  purchaseFromRow(row, includeItems = false) {
+  async purchaseFromRow(row, includeItems = false) {
     if (!row) return null;
     const base = {
       id: row.id,
@@ -2349,9 +2357,7 @@ export class AuthStore extends DurableObject {
       updated_at: row.updated_at,
     };
     if (!includeItems) return base;
-    const items = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipt_items WHERE receipt_id = ? ORDER BY rowid ASC", row.id)
-      .toArray()
+    const items = await this.q("SELECT * FROM purchase_receipt_items WHERE receipt_id = ? ORDER BY rowid ASC", row.id)
       .map((item) => ({
         id: item.id,
         productSku: item.product_sku,
@@ -2367,9 +2373,7 @@ export class AuthStore extends DurableObject {
         stockLedgerId: item.stock_ledger_id || null,
         stock_ledger_id: item.stock_ledger_id || null,
       }));
-    const attachments = this.ctx.storage.sql
-      .exec("SELECT id, receipt_id, file_key, file_name, mime_type, file_size_bytes, uploaded_by, uploaded_by_name, uploaded_at FROM purchase_receipt_attachments WHERE receipt_id = ? ORDER BY uploaded_at DESC", row.id)
-      .toArray()
+    const attachments = await this.q("SELECT id, receipt_id, file_key, file_name, mime_type, file_size_bytes, uploaded_by, uploaded_by_name, uploaded_at FROM purchase_receipt_attachments WHERE receipt_id = ? ORDER BY uploaded_at DESC", row.id)
       .map((att) => ({
         id: att.id,
         receiptId: att.receipt_id,
@@ -2400,24 +2404,20 @@ export class AuthStore extends DurableObject {
     return { ...base, items, attachments, audit };
   }
 
-  findPurchaseByIdempotency(key) {
+  async findPurchaseByIdempotency(key) {
     if (!key) return null;
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipts WHERE idempotency_key = ? LIMIT 1", String(key).slice(0, 200))
-      .toArray()[0];
+    const row = (await this.q("SELECT * FROM purchase_receipts WHERE idempotency_key = ? LIMIT 1", String(key).slice(0, 200)))[0];
     return row ? this.purchaseFromRow(row, true) : null;
   }
 
-  nextPurchaseReceiptNumber(now = Date.now()) {
+  async nextPurchaseReceiptNumber(now = Date.now()) {
     const d = new Date(now);
     const prefix = `PB-${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}-`;
-    const row = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE receipt_number LIKE ?", `${prefix}%`)
-      .toArray()[0];
+    const row = (await this.q("SELECT COUNT(*) AS n FROM purchase_receipts WHERE receipt_number LIKE ?", `${prefix}%`))[0];
     return `${prefix}${String((Number(row?.n) || 0) + 1).padStart(4, "0")}`;
   }
 
-  listPurchases({ q = "", from = "", to = "", paymentMethod = "", status = "", page = 1, limit = 25 } = {}) {
+  async listPurchases({ q = "", from = "", to = "", paymentMethod = "", status = "", page = 1, limit = 25 } = {}) {
     const where = [];
     const params = [];
     if (from) { where.push("purchase_date >= ?"); params.push(from); }
@@ -2431,35 +2431,23 @@ export class AuthStore extends DurableObject {
       params.push(like, like, like, like);
     }
     const whereSql = where.length ? ` WHERE ${where.join(" AND ")}` : "";
-    const totalRow = this.ctx.storage.sql
-      .exec(`SELECT COUNT(*) AS n FROM purchase_receipts${whereSql}`, ...params)
-      .toArray()[0];
+    const totalRow = (await this.q(`SELECT COUNT(*) AS n FROM purchase_receipts${whereSql}`, ...params))[0];
     const total = Number(totalRow?.n) || 0;
     const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 25)));
     const safePage = Math.max(1, Math.floor(Number(page) || 1));
-    const rows = this.ctx.storage.sql
-      .exec(`SELECT * FROM purchase_receipts${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`, ...params, safeLimit, (safePage - 1) * safeLimit)
-      .toArray();
+    const rows = await this.q(`SELECT * FROM purchase_receipts${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`, ...params, safeLimit, (safePage - 1) * safeLimit);
     const pages = Math.max(1, Math.ceil(total / safeLimit));
 
     const monthStart = new Date();
     monthStart.setUTCDate(1);
     monthStart.setUTCHours(0, 0, 0, 0);
-    const monthTotal = this.ctx.storage.sql
-      .exec("SELECT COALESCE(SUM(total_amount), 0) AS v, COUNT(*) AS n FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime())
-      .toArray()[0];
-    const verified = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status = 'verified' AND created_at >= ?", monthStart.getTime())
-      .toArray()[0];
-    const pending = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status IN ('pending_verification', 'missing_proof')")
-      .toArray()[0];
-    const paid = this.ctx.storage.sql
-      .exec("SELECT COALESCE(SUM(paid_amount), 0) AS v FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime())
-      .toArray()[0];
+    const monthTotal = (await this.q("SELECT COALESCE(SUM(total_amount), 0) AS v, COUNT(*) AS n FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime()))[0];
+    const verified = (await this.q("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status = 'verified' AND created_at >= ?", monthStart.getTime()))[0];
+    const pending = (await this.q("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status IN ('pending_verification', 'missing_proof')"))[0];
+    const paid = (await this.q("SELECT COALESCE(SUM(paid_amount), 0) AS v FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime()))[0];
 
     return {
-      purchases: rows.map((row) => this.purchaseFromRow(row, false)),
+      purchases: await Promise.all(rows.map((row) => this.purchaseFromRow(row, false))),
       total,
       pages,
       page: safePage,
@@ -2476,17 +2464,15 @@ export class AuthStore extends DurableObject {
     };
   }
 
-  getPurchase(id) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(id))
-      .toArray()[0];
+  async getPurchase(id) {
+    const row = (await this.q("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(id)))[0];
     return row ? this.purchaseFromRow(row, true) : null;
   }
 
   async createPurchase(user, input = {}, idempotencyKey = "") {
     const key = cleanText(idempotencyKey || input.idempotencyKey || "", 200);
     if (key) {
-      const existing = this.findPurchaseByIdempotency(key);
+      const existing = await this.findPurchaseByIdempotency(key);
       if (existing) return { ok: true, purchase: existing, duplicate: true };
     }
 
@@ -2510,10 +2496,8 @@ export class AuthStore extends DurableObject {
 
     const now = Date.now();
     const id = crypto.randomUUID();
-    const receiptNumber = cleanText(input.receipt_number ?? input.receiptNumber ?? "", 80) || this.nextPurchaseReceiptNumber(now);
-    const dupNumber = this.ctx.storage.sql
-      .exec("SELECT id FROM purchase_receipts WHERE receipt_number = ? LIMIT 1", receiptNumber)
-      .toArray()[0];
+    const receiptNumber = cleanText(input.receipt_number ?? input.receiptNumber ?? "", 80) || await this.nextPurchaseReceiptNumber(now);
+    const dupNumber = (await this.q("SELECT id FROM purchase_receipts WHERE receipt_number = ? LIMIT 1", receiptNumber))[0];
     if (dupNumber) return { ok: false, error: `Nomor bukti ${receiptNumber} sudah digunakan.` };
 
     const paidRaw = input.paid_amount ?? input.paidAmount;
@@ -2527,7 +2511,7 @@ export class AuthStore extends DurableObject {
       requestedStatus,
     });
 
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO purchase_receipts
        (id, receipt_number, supplier_name, purchase_date, payment_method, payment_reference, payment_date,
         subtotal_amount, discount_amount, tax_amount, shipping_amount, total_amount, paid_amount,
@@ -2558,7 +2542,7 @@ export class AuthStore extends DurableObject {
 
     for (const item of totals.items) {
       const itemId = crypto.randomUUID();
-      this.ctx.storage.sql.exec(
+      await this.r(
         "INSERT INTO purchase_receipt_items (id, receipt_id, product_sku, product_name, qty_units, unit_cost, line_total, stock_ledger_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         itemId,
         id,
@@ -2585,13 +2569,11 @@ export class AuthStore extends DurableObject {
       if (!saved.ok) return { ok: false, error: saved.error || "Gagal menerapkan stok gudang." };
     }
 
-    return { ok: true, purchase: this.getPurchase(id), duplicate: false };
+    return { ok: true, purchase: await this.getPurchase(id), duplicate: false };
   }
 
-  addPurchaseAttachment(user, receiptId, input = {}) {
-    const receiptRow = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId))
-      .toArray()[0];
+  async addPurchaseAttachment(user, receiptId, input = {}) {
+    const receiptRow = (await this.q("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId)))[0];
     if (!receiptRow) return { ok: false, error: "Bukti pembelian tidak ditemukan.", statusCode: 404 };
     const mutable = assertPurchaseMutable({ status: receiptRow.status });
     if (!mutable.ok) return { ok: false, error: mutable.error, statusCode: 409 };
@@ -2618,7 +2600,7 @@ export class AuthStore extends DurableObject {
     }
     if (bytes.length > MAX_ATTACHMENT_BYTES) return { ok: false, error: "Ukuran file melebihi batas 5 MB.", statusCode: 400 };
 
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT INTO purchase_receipt_attachments (id, receipt_id, file_key, file_name, mime_type, file_size_bytes, file_data, uploaded_by, uploaded_by_name, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       id,
       receiptRow.id,
@@ -2633,24 +2615,20 @@ export class AuthStore extends DurableObject {
     );
 
     const nextStatus = statusAfterAttachment(receiptRow.status);
-    this.ctx.storage.sql.exec(
+    await this.r(
       "UPDATE purchase_receipts SET status = ?, updated_at = ? WHERE id = ?",
       nextStatus, now, receiptRow.id,
     );
-    return { ok: true, attachmentId: id, purchase: this.getPurchase(receiptRow.id) };
+    return { ok: true, attachmentId: id, purchase: await this.getPurchase(receiptRow.id) };
   }
 
-  getPurchaseAttachment(receiptId, attachmentId) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipt_attachments WHERE id = ? AND receipt_id = ? LIMIT 1", String(attachmentId), String(receiptId))
-      .toArray()[0];
+  async getPurchaseAttachment(receiptId, attachmentId) {
+    const row = (await this.q("SELECT * FROM purchase_receipt_attachments WHERE id = ? AND receipt_id = ? LIMIT 1", String(attachmentId), String(receiptId)))[0];
     return row || null;
   }
 
-  verifyPurchase(user, receiptId, { reject = false, reason = "" } = {}) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId))
-      .toArray()[0];
+  async verifyPurchase(user, receiptId, { reject = false, reason = "" } = {}) {
+    const row = (await this.q("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId)))[0];
     if (!row) return { ok: false, error: "Bukti pembelian tidak ditemukan.", statusCode: 404 };
     const now = Date.now();
 
@@ -2658,23 +2636,21 @@ export class AuthStore extends DurableObject {
       const text = cleanText(reason, 500);
       if (!text) return { ok: false, error: "Alasan penolakan wajib diisi.", statusCode: 400 };
       if (row.status === "verified") return { ok: false, error: "Transaksi sudah terverifikasi dan tidak dapat ditolak.", statusCode: 409 };
-      this.ctx.storage.sql.exec(
+      await this.r(
         "UPDATE purchase_receipts SET status = 'rejected', rejection_reason = ?, verified_by = ?, verified_by_name = ?, verified_at = ?, updated_at = ? WHERE id = ?",
         text, String(user?.id || ""), cleanText(user?.name || "", 160), now, now, row.id,
       );
-      return { ok: true, purchase: this.getPurchase(row.id) };
+      return { ok: true, purchase: await this.getPurchase(row.id) };
     }
 
-    const countRow = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS n FROM purchase_receipt_attachments WHERE receipt_id = ?", row.id)
-      .toArray()[0];
+    const countRow = (await this.q("SELECT COUNT(*) AS n FROM purchase_receipt_attachments WHERE receipt_id = ?", row.id))[0];
     const can = assertCanVerify({ status: row.status, payment_method: row.payment_method }, Number(countRow?.n) || 0);
     if (!can.ok) return { ok: false, error: can.error, statusCode: 409 };
-    this.ctx.storage.sql.exec(
+    await this.r(
       "UPDATE purchase_receipts SET status = 'verified', rejection_reason = '', verified_by = ?, verified_by_name = ?, verified_at = ?, updated_at = ? WHERE id = ?",
       String(user?.id || ""), cleanText(user?.name || "", 160), now, now, row.id,
     );
-    return { ok: true, purchase: this.getPurchase(row.id) };
+    return { ok: true, purchase: await this.getPurchase(row.id) };
   }
 
   orderFromRow(row) {
@@ -2751,9 +2727,7 @@ export class AuthStore extends DurableObject {
   async nextOrderCode() {
     const d = new Date();
     const prefix = `AGS-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-    const row = this.ctx.storage.sql
-      .exec("SELECT COUNT(*) AS n FROM shop_orders WHERE code LIKE ?", `${prefix}-%`)
-      .toArray()[0];
+    const row = (await this.q("SELECT COUNT(*) AS n FROM shop_orders WHERE code LIKE ?", `${prefix}-%`))[0];
     const suffix = Array.from(crypto.getRandomValues(new Uint8Array(2)))
       .map((b) => b.toString(36))
       .join("")
@@ -2762,17 +2736,15 @@ export class AuthStore extends DurableObject {
     return `${prefix}-${String((Number(row && row.n) || 0) + 1).padStart(3, "0")}-${suffix}`;
   }
 
-  findOrderByClientId(clientId) {
+  async findOrderByClientId(clientId) {
     if (!clientId) return null;
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM shop_orders WHERE client_id = ? LIMIT 1", clientId)
-      .toArray()[0] || null;
+    return (await this.q("SELECT * FROM shop_orders WHERE client_id = ? LIMIT 1", clientId))[0] || null;
   }
 
   async addTimeline(orderId, stage, actor, note, at = Date.now(), status = null) {
     const definition = TIMELINE_STAGES.find((item) => item.key === stage);
     const id = `tl_${orderId}_${stage}`;
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT OR IGNORE INTO order_timeline
         (id, order_id, stage, label, status, note, actor_id, actor_name, actor_role, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -2789,10 +2761,8 @@ export class AuthStore extends DurableObject {
     );
   }
 
-  listTimeline(orderId) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM order_timeline WHERE order_id = ? ORDER BY created_at ASC", orderId)
-      .toArray()
+  async listTimeline(orderId) {
+    return await this.q("SELECT * FROM order_timeline WHERE order_id = ? ORDER BY created_at ASC", orderId)
       .map((row) => ({
         id: row.id,
         stage: row.stage,
@@ -2805,10 +2775,8 @@ export class AuthStore extends DurableObject {
       }));
   }
 
-  listNotifications(orderId) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM order_notifications WHERE order_id = ? ORDER BY created_at ASC", orderId)
-      .toArray()
+  async listNotifications(orderId) {
+    return await this.q("SELECT * FROM order_notifications WHERE order_id = ? ORDER BY created_at ASC", orderId)
       .map((row) => ({
         id: row.id,
         stage: row.stage,
@@ -2825,10 +2793,8 @@ export class AuthStore extends DurableObject {
       }));
   }
 
-  getNotification(id) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM order_notifications WHERE id = ? LIMIT 1", id)
-      .toArray()[0] || null;
+  async getNotification(id) {
+    return (await this.q("SELECT * FROM order_notifications WHERE id = ? LIMIT 1", id))[0] || null;
   }
 
   /** Satu pesan per tahap per pesanan. Nomor telepon kosong = tidak ada broadcast. */
@@ -2838,14 +2804,12 @@ export class AuthStore extends DurableObject {
     if (!template) return null;
     const row =
       order ||
-      this.ctx.storage.sql
-        .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", orderId)
-        .toArray()[0];
+      (await this.q("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", orderId))[0];
     if (!row) return null;
     const phone = normalizePhone(row.phone);
     if (!phone) return null;
     const id = `ntf_${orderId}_${template}`;
-    const existing = this.getNotification(id);
+    const existing = await this.getNotification(id);
     // Satu template hanya dikirim sekali otomatis. Gagal/terkirim tidak dikirim
     // ulang oleh perubahan status berulang; pengiriman ulang adalah aksi eksplisit.
     if (existing && existing.status !== "menunggu") return null;
@@ -2857,7 +2821,7 @@ export class AuthStore extends DurableObject {
     if (!message) return null;
     const now = Date.now();
     if (existing) {
-      this.ctx.storage.sql.exec(
+      await this.r(
         `UPDATE order_notifications
             SET stage = ?, phone = ?, message = ?, error = '', updated_at = ?
           WHERE id = ?`,
@@ -2869,7 +2833,7 @@ export class AuthStore extends DurableObject {
       );
       return this.getNotification(id);
     }
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO order_notifications
         (id, order_id, stage, template, status, channel, phone, message, provider,
          provider_message_id, error, attempts, created_at, updated_at)
@@ -2887,12 +2851,12 @@ export class AuthStore extends DurableObject {
   }
 
   async setNotificationResult(id, result) {
-    const row = this.getNotification(id);
+    const row = await this.getNotification(id);
     if (!row) return null;
     const sent = Boolean(result && result.ok);
     const status = sent ? "terkirim" : "gagal";
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `UPDATE order_notifications
          SET status = ?, provider = ?, provider_message_id = ?, error = ?,
              attempts = attempts + 1, updated_at = ?, sent_at = ?
@@ -2908,10 +2872,8 @@ export class AuthStore extends DurableObject {
     return this.getNotification(id);
   }
 
-  listReviews(orderId) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM order_reviews WHERE order_id = ? ORDER BY created_at ASC", orderId)
-      .toArray()
+  async listReviews(orderId) {
+    return await this.q("SELECT * FROM order_reviews WHERE order_id = ? ORDER BY created_at ASC", orderId)
       .map((row) => ({
         id: row.id,
         productId: row.product_id,
@@ -2923,7 +2885,7 @@ export class AuthStore extends DurableObject {
   }
 
   async createReview(orderId, customer, input) {
-    const row = this.getOrder(orderId);
+    const row = await this.getOrder(orderId);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
     const owns = Boolean(customer && customer.id && row.customer_id === customer.id);
     if (!owns) return { ok: false, error: "Pesanan ini bukan milik Anda." };
@@ -2934,12 +2896,10 @@ export class AuthStore extends DurableObject {
     const rating = Math.floor(Number(input && input.rating) || 0);
     if (rating < 1 || rating > 5) return { ok: false, error: "Rating harus antara 1 sampai 5." };
     const id = `rev_${orderId}_${productId}`;
-    const existing = this.ctx.storage.sql
-      .exec("SELECT id FROM order_reviews WHERE id = ? LIMIT 1", id)
-      .toArray()[0];
+    const existing = (await this.q("SELECT id FROM order_reviews WHERE id = ? LIMIT 1", id))[0];
     if (existing) return { ok: false, error: "Produk ini sudah dinilai pada pesanan ini." };
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO order_reviews
         (id, order_id, product_id, product_name, customer_id, rating, comment, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -2954,13 +2914,11 @@ export class AuthStore extends DurableObject {
       now,
     );
     await this.log(customer, "ORDER_REVIEW", `${row.code} · ${line.name} (${rating} bintang)`);
-    return { ok: true, review: this.listReviews(orderId).find((item) => item.productId === productId) };
+    return { ok: true, review: (await this.listReviews(orderId)).find((item) => item.productId === productId) };
   }
 
-  listPrepItems(orderId) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM order_prep_items WHERE order_id = ? ORDER BY product_id ASC", orderId)
-      .toArray()
+  async listPrepItems(orderId) {
+    return await this.q("SELECT * FROM order_prep_items WHERE order_id = ? ORDER BY product_id ASC", orderId)
       .map((row) => ({
         productId: row.product_id,
         name: row.name || "",
@@ -2977,7 +2935,7 @@ export class AuthStore extends DurableObject {
       const productId = cleanText(line && line.id, 80);
       if (!productId) continue;
       const id = `prep_${orderId}_${productId}`;
-      this.ctx.storage.sql.exec(
+      await this.r(
         `INSERT OR IGNORE INTO order_prep_items
           (id, order_id, product_id, name, qty, picked_qty, packed_qty, note, updated_at)
          VALUES (?, ?, ?, ?, ?, 0, 0, '', ?)`,
@@ -2995,13 +2953,13 @@ export class AuthStore extends DurableObject {
   async createOrder(customer, input, context = {}) {
     // Cek duplikat, potong stok, dan INSERT menjadi satu bagian yang tidak bisa
     // disela request lain pada Durable Object yang sama.
-    return this.ctx.blockConcurrencyWhile(() => this.createOrderLocked(customer, input, context));
+    return this._locked(() => this.createOrderLocked(customer, input, context));
   }
 
   async createOrderLocked(customer, input, context = {}) {
     const clientId = cleanText(input.clientId, 120);
     if (!clientId) return { ok: false, error: "ID checkout wajib ada." };
-    const duplicate = this.findOrderByClientId(clientId);
+    const duplicate = await this.findOrderByClientId(clientId);
     if (duplicate) {
       if (duplicate.customer_id !== customer.id) {
         return { ok: false, error: "ID checkout tidak cocok dengan akun ini." };
@@ -3134,7 +3092,7 @@ export class AuthStore extends DurableObject {
     };
 
     try {
-      this.ctx.storage.sql.exec(
+      await this.r(
         `INSERT INTO shop_orders
           (id, code, email, name, phone, address, customer_id, customer_account_name,
            customer_account_email, customer_account_phone, customer_district, customer_city,
@@ -3179,7 +3137,7 @@ export class AuthStore extends DurableObject {
         now,
       );
     } catch (error) {
-      const existing = this.findOrderByClientId(clientId);
+      const existing = await this.findOrderByClientId(clientId);
       if (existing && existing.customer_id === customer.id) {
         return { ok: true, order: this.orderFromRow(existing), duplicate: true };
       }
@@ -3207,15 +3165,13 @@ export class AuthStore extends DurableObject {
   async recordPosSale(user, input) {
     const clientId = cleanText(input.clientId, 120);
     if (!clientId) return { ok: false, error: "ID transaksi kasir wajib ada." };
-    const existing = this.ctx.storage.sql
-      .exec("SELECT * FROM pos_sales WHERE client_id = ? LIMIT 1", clientId)
-      .toArray()[0];
+    const existing = (await this.q("SELECT * FROM pos_sales WHERE client_id = ? LIMIT 1", clientId))[0];
     if (existing) return { ok: true, sale: this.posSaleFromRow(existing), duplicate: true };
 
     const customerId = cleanText(input.customer && input.customer.id, 120) || null;
     let customer = null;
     if (customerId) {
-      customer = this.ctx.storage.sql.exec("SELECT id, name, phone FROM customers WHERE id = ? LIMIT 1", customerId).toArray()[0];
+      customer = (await this.q("SELECT id, name, phone FROM customers WHERE id = ? LIMIT 1", customerId))[0];
       if (!customer) return { ok: false, error: "Pelanggan kasir tidak ditemukan." };
     }
 
@@ -3278,7 +3234,7 @@ export class AuthStore extends DurableObject {
       source: "kasir",
       createdAt: new Date(now).toISOString(),
     };
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO pos_sales
         (id, client_id, invoice, payment, payment_label, subtotal, discount, tax, total, items, cashier, source, created_at, customer_id, customer_name, customer_phone)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'kasir', ?, ?, ?, ?)`,
@@ -3324,16 +3280,16 @@ export class AuthStore extends DurableObject {
   }
 
   async listPosCustomers() {
-    const customers = this.ctx.storage.sql.exec(
+    const customers = await this.q(
       `SELECT c.id, c.name, c.email, c.phone, c.address, c.customer_type, c.created_at,
         (SELECT COUNT(*) FROM shop_orders o WHERE o.email = c.email OR (c.phone <> '' AND o.phone = c.phone)) AS online_orders,
         (SELECT COALESCE(SUM(total), 0) FROM shop_orders o WHERE o.email = c.email OR (c.phone <> '' AND o.phone = c.phone)) AS online_total,
         (SELECT COUNT(*) FROM pos_sales p WHERE p.customer_id = c.id) AS pos_orders,
         (SELECT COALESCE(SUM(total), 0) FROM pos_sales p WHERE p.customer_id = c.id) AS pos_total
        FROM customers c ORDER BY c.created_at DESC LIMIT 1000`
-    ).toArray();
-    const orders = this.ctx.storage.sql.exec("SELECT email, phone, items FROM shop_orders ORDER BY created_at DESC LIMIT 1000").toArray();
-    const sales = this.ctx.storage.sql.exec("SELECT customer_id, items FROM pos_sales ORDER BY created_at DESC LIMIT 2000").toArray();
+    );
+    const orders = await this.q("SELECT email, phone, items FROM shop_orders ORDER BY created_at DESC LIMIT 1000");
+    const sales = await this.q("SELECT customer_id, items FROM pos_sales ORDER BY created_at DESC LIMIT 2000");
     const catalog = await this.getCatalog();
     const categoryById = new Map(catalog.products.map((p) => [p.id, p.category || "Lainnya"]));
     return customers.map((c) => ({
@@ -3378,12 +3334,8 @@ export class AuthStore extends DurableObject {
     if (Number.isFinite(to)) { where.push("created_at < ?"); params.push(to); }
     const whereSql = where.length ? " WHERE " + where.join(" AND ") : "";
 
-    const orders = this.ctx.storage.sql
-      .exec(`SELECT * FROM shop_orders${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params)
-      .toArray();
-    const sales = this.ctx.storage.sql
-      .exec(`SELECT * FROM pos_sales${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params)
-      .toArray();
+    const orders = await this.q(`SELECT * FROM shop_orders${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params);
+    const sales = await this.q(`SELECT * FROM pos_sales${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params);
 
     const online = orders.map((row) => {
       const order = this.orderFromRow(row);
@@ -3479,7 +3431,7 @@ export class AuthStore extends DurableObject {
     const id = "offline_" + crypto.randomUUID();
     const email = `offline+${crypto.randomUUID()}@local.invalid`;
     const now = Date.now();
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO customers (id, name, email, phone, password_hash, active, created_at, updated_at, customer_type, address)
        VALUES (?, ?, ?, ?, ?, 1, ?, ?, 'offline', ?)`,
       id, name, email, phone, await hashPassword(bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)))), now, now, cleanText(input.address, 300),
@@ -3487,21 +3439,19 @@ export class AuthStore extends DurableObject {
     return { ok: true, customer: (await this.listPosCustomers()).find((c) => c.id === id) };
   }
 
-  getOrder(id) {
-    return this.ctx.storage.sql
-      .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", id)
-      .toArray()[0] || null;
+  async getOrder(id) {
+    return (await this.q("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", id))[0] || null;
   }
 
-  getOrderDetail(id) {
-    const row = this.getOrder(id);
+  async getOrderDetail(id) {
+    const row = await this.getOrder(id);
     if (!row) return null;
     return {
       order: this.orderFromRow(row),
-      timeline: this.listTimeline(id),
-      notifications: this.listNotifications(id),
-      reviews: this.listReviews(id),
-      prep: this.listPrepItems(id),
+      timeline: await this.listTimeline(id),
+      notifications: await this.listNotifications(id),
+      reviews: await this.listReviews(id),
+      prep: await this.listPrepItems(id),
       stages: TIMELINE_STAGES.map((stage) => ({
         key: stage.key,
         label: stage.label,
@@ -3512,13 +3462,11 @@ export class AuthStore extends DurableObject {
     };
   }
 
-  getPaymentProof(id) {
-    const row = this.ctx.storage.sql
-      .exec(
+  async getPaymentProof(id) {
+    const row = (await this.q(
         "SELECT payment_proof_data, payment_proof_type, payment_proof_name FROM shop_orders WHERE id = ? LIMIT 1",
         id,
-      )
-      .toArray()[0];
+      ))[0];
     if (!row || !row.payment_proof_data) return null;
     return {
       dataBase64: row.payment_proof_data,
@@ -3528,8 +3476,8 @@ export class AuthStore extends DurableObject {
   }
 
   async uploadPaymentProof(id, customer, proof) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const row = this.getOrder(id);
+    return this._locked(async () => {
+      const row = await this.getOrder(id);
       if (!row) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
       const sameOwner = Boolean(customer && customer.id && row.customer_id === customer.id);
       if (!sameOwner) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
@@ -3554,7 +3502,7 @@ export class AuthStore extends DurableObject {
         at: new Date(now).toISOString(),
         by: customer && customer.name,
       });
-      this.ctx.storage.sql.exec(
+      await this.r(
         `UPDATE shop_orders
             SET payment_status = 'menunggu_verifikasi',
                 payment_proof_data = ?,
@@ -3582,13 +3530,13 @@ export class AuthStore extends DurableObject {
         row.status,
       );
       await this.log(customer, "ORDER_PAYMENT_PROOF", `${row.code} (${fileName})`);
-      return { ok: true, order: this.orderFromRow(this.getOrder(id)) };
+      return { ok: true, order: this.orderFromRow(await this.getOrder(id)) };
     });
   }
 
   async setPaymentStatus(id, status, context = {}, actor = null, note = "") {
     if (!PAYMENT_STATUSES.includes(status)) return { ok: false, error: "Status pembayaran tidak valid." };
-    const row = this.getOrder(id);
+    const row = await this.getOrder(id);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
     if (row.payment_status === status && (status !== "gagal" || !cleanText(note, 300))) {
       return { ok: true, order: this.orderFromRow(row), notifications: [] };
@@ -3603,7 +3551,7 @@ export class AuthStore extends DurableObject {
     const nextStatus = shouldAdvanceToDiproses ? "diproses" : row.status;
     const history = safeJsonArray(row.history);
     history.push({ status: nextStatus, payment: status, at: new Date(now).toISOString(), by: actor && actor.name });
-    this.ctx.storage.sql.exec(
+    await this.r(
       `UPDATE shop_orders
          SET payment_status = ?,
              payment_verified_at = ?,
@@ -3665,7 +3613,7 @@ export class AuthStore extends DurableObject {
     await this.log(actor, "ORDER_PAYMENT", `${row.code} -> ${status}`);
     return {
       ok: true,
-      order: this.orderFromRow(this.getOrder(id)),
+      order: this.orderFromRow(await this.getOrder(id)),
       notifications,
     };
   }
@@ -3673,14 +3621,14 @@ export class AuthStore extends DurableObject {
   async listOrders(customer, all = false) {
     let rows;
     if (all) {
-      rows = this.ctx.storage.sql.exec("SELECT * FROM shop_orders ORDER BY created_at DESC LIMIT 500").toArray();
+      rows = await this.q("SELECT * FROM shop_orders ORDER BY created_at DESC LIMIT 500");
     } else if (customer && customer.role === "warehouse") {
-      rows = this.ctx.storage.sql.exec("SELECT * FROM shop_orders WHERE status NOT IN ('selesai', 'batal') ORDER BY created_at DESC LIMIT 200").toArray();
+      rows = await this.q("SELECT * FROM shop_orders WHERE status NOT IN ('selesai', 'batal') ORDER BY created_at DESC LIMIT 200");
     } else {
-      rows = this.ctx.storage.sql.exec(
+      rows = await this.q(
         "SELECT * FROM shop_orders WHERE customer_id = ? ORDER BY created_at DESC LIMIT 200",
         customer && customer.id ? customer.id : "",
-      ).toArray();
+      );
     }
     return rows.map((row) => this.orderFromRow(row));
   }
@@ -3690,11 +3638,11 @@ export class AuthStore extends DurableObject {
     // Perubahan status, penulisan timeline, dan pengembalian stok berjalan
     // sebagai satu transaksi logis; dua pembatalan bersamaan tidak mungkin
     // mengembalikan stok dua kali.
-    return this.ctx.blockConcurrencyWhile(() => this.advanceOrderLocked(id, payload, actor, context));
+    return this._locked(() => this.advanceOrderLocked(id, payload, actor, context));
   }
 
   async advanceOrderLocked(id, payload, actor, context = {}) {
-    const row = this.getOrder(id);
+    const row = await this.getOrder(id);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
     const action = cleanText(payload && payload.action, 40);
     const role = cleanText(actor && actor.role, 20);
@@ -3806,7 +3754,7 @@ export class AuthStore extends DurableObject {
       for (const item of Array.isArray(payload.items) ? payload.items : []) {
         const productId = cleanText(item && item.productId, 80);
         if (!productId) continue;
-        this.ctx.storage.sql.exec(
+        await this.r(
           `UPDATE order_prep_items
              SET picked_qty = ?, packed_qty = ?, note = ?, updated_at = ?
            WHERE order_id = ? AND product_id = ?`,
@@ -3819,20 +3767,20 @@ export class AuthStore extends DurableObject {
         );
       }
       patch.prep_note = cleanText(payload && payload.prepNote, 300);
-      this.ctx.storage.sql.exec(
+      await this.r(
         "UPDATE shop_orders SET prep_note = ?, updated_at = ? WHERE id = ?",
         patch.prep_note,
         now,
         id,
       );
       await this.log(actor, "ORDER_PREP", `${row.code} diperbarui Gudang`);
-      return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications: [] };
+      return { ok: true, order: this.orderFromRow(await this.getOrder(id)), notifications: [] };
     } else if (action === "update_shipping") {
       if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Hanya Kasir yang dapat mengubah data pengiriman." };
       patch.courier_name = cleanText(payload && payload.courierName, 80);
       patch.tracking_number = cleanText(payload && payload.trackingNumber, 60);
       patch.shipping_etd = cleanText(payload && payload.etd, 80);
-      this.ctx.storage.sql.exec(
+      await this.r(
         `UPDATE shop_orders SET courier_name = ?, tracking_number = ?, shipping_etd = ?, updated_at = ?
          WHERE id = ?`,
         patch.courier_name,
@@ -3842,7 +3790,7 @@ export class AuthStore extends DurableObject {
         id,
       );
       await this.log(actor, "ORDER_SHIPPING_UPDATE", `${row.code} data pengiriman diperbarui`);
-      return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications: [] };
+      return { ok: true, order: this.orderFromRow(await this.getOrder(id)), notifications: [] };
     } else {
       return { ok: false, error: "Aksi pesanan tidak dikenal." };
     }
@@ -3871,7 +3819,7 @@ export class AuthStore extends DurableObject {
       values.push(value);
     }
     values.push(id);
-    this.ctx.storage.sql.exec(
+    await this.r(
       `UPDATE shop_orders SET ${columns.join(", ")} WHERE id = ?`,
       ...values,
     );
@@ -3895,7 +3843,7 @@ export class AuthStore extends DurableObject {
       );
     }
     await this.log(actor, "ORDER_STATUS", `${row.code} -> ${next} (${action})`);
-    return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications };
+    return { ok: true, order: this.orderFromRow(await this.getOrder(id)), notifications };
   }
 
   /** Kompatibilitas dengan UI lama: status dipetakan ke aksi baru. */
@@ -3917,18 +3865,18 @@ export class AuthStore extends DurableObject {
   /* ------------------------------------------------------------------ */
 
   async registerVisitor(hash, now) {
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT OR IGNORE INTO web_visitors (token_hash, created_at, last_seen) VALUES (?, ?, ?)",
       hash,
       now,
       now,
     );
-    this.ctx.storage.sql.exec("UPDATE web_visitors SET last_seen = ? WHERE token_hash = ?", now, hash);
+    await this.r("UPDATE web_visitors SET last_seen = ? WHERE token_hash = ?", now, hash);
   }
 
   async ensureSession(visitorHash, sid, user, meta, isPageView, now) {
     const current = sid
-      ? this.ctx.storage.sql.exec("SELECT * FROM web_sessions WHERE id = ? LIMIT 1", sid).toArray()[0]
+      ? (await this.q("SELECT * FROM web_sessions WHERE id = ? LIMIT 1", sid))[0]
       : null;
     if (
       !current ||
@@ -3936,7 +3884,7 @@ export class AuthStore extends DurableObject {
       now - current.last_seen > TRACK_SESSION_IDLE_MS
     ) {
       const id = "ws_" + bytesToBase64Url(crypto.getRandomValues(new Uint8Array(18)));
-      this.ctx.storage.sql.exec(
+      await this.r(
         `INSERT INTO web_sessions
           (id, visitor_hash, user_id, started_at, last_seen, device, referrer, landing_path, pageviews)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -3952,7 +3900,7 @@ export class AuthStore extends DurableObject {
       );
       return { id, created: true };
     }
-    this.ctx.storage.sql.exec(
+    await this.r(
       `UPDATE web_sessions
           SET last_seen = ?, user_id = COALESCE(?, user_id), pageviews = pageviews + ?
         WHERE id = ?`,
@@ -3978,18 +3926,16 @@ export class AuthStore extends DurableObject {
     const columns = `(session_id, visitor_hash, user_id, event, path, props, order_id, created_at)`;
     // purchase hanya boleh tercatat sekali per pesanan yang dikonfirmasi backend.
     const verb = event === "purchase" ? "INSERT OR IGNORE" : "INSERT";
-    this.ctx.storage.sql.exec(`${verb} INTO analytics_events ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...values);
+    await this.r(`${verb} INTO analytics_events ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...values);
   }
 
   async getSetting(key) {
-    const row = this.ctx.storage.sql
-      .exec("SELECT value FROM shipping_settings WHERE key = ? LIMIT 1", key)
-      .toArray()[0];
+    const row = (await this.q("SELECT value FROM shipping_settings WHERE key = ? LIMIT 1", key))[0];
     return row ? row.value : null;
   }
 
   async setSetting(key, value) {
-    this.ctx.storage.sql.exec(
+    await this.r(
       "INSERT OR REPLACE INTO shipping_settings (key, value, updated_at) VALUES (?, ?, ?)",
       key,
       String(value),
@@ -3998,24 +3944,22 @@ export class AuthStore extends DurableObject {
   }
 
   async shippingChecksToday(identityKey, day) {
-    const row = this.ctx.storage.sql
-      .exec(
+    const row = (await this.q(
         "SELECT COUNT(*) AS n FROM shipping_checks WHERE identity_key = ? AND day = ?",
         identityKey,
         day,
-      )
-      .toArray()[0];
+      ))[0];
     return Number(row && row.n) || 0;
   }
 
   /** Klaim kuota atomik: hitung pemakaian kedua identitas lalu reservasi sebelum fetch. */
   async claimShippingCheck(identityKeys, day, limit, check) {
-    return this.ctx.blockConcurrencyWhile(async () => {
+    return this._locked(async () => {
       const keys = (identityKeys || []).filter(Boolean);
       if (!keys.length) return false;
       const counts = await Promise.all(keys.map((key) => this.shippingChecksToday(key, day)));
       if (Math.max(0, ...counts) >= limit) return false;
-      this.ctx.storage.sql.exec(
+      await this.r(
         `INSERT INTO shipping_checks
           (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
          VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
@@ -4032,7 +3976,7 @@ export class AuthStore extends DurableObject {
   }
 
   async releaseShippingCheck(id) {
-    this.ctx.storage.sql.exec("DELETE FROM shipping_checks WHERE id = ?", id);
+    await this.r("DELETE FROM shipping_checks WHERE id = ?", id);
   }
 
   async saveShippingCheck(check) {
@@ -4046,7 +3990,7 @@ export class AuthStore extends DurableObject {
     if (!originId || !originLabel || !destinationId || !destinationLabel || !courier || !courierName || !quotes.length) {
       throw new Error("Data kutipan ongkir tidak lengkap.");
     }
-    this.ctx.storage.sql.exec(
+    await this.r(
       `INSERT INTO shipping_checks
         (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -4074,7 +4018,7 @@ export class AuthStore extends DurableObject {
         if (!quoteId || !service || cost <= 0) {
           throw new Error("Detail tarif pengiriman tidak valid.");
         }
-        this.ctx.storage.sql.exec(
+        await this.r(
           `INSERT INTO shipping_quotes
             (id, check_id, identity_key, origin_id, origin_label, destination_id, destination_label,
              courier, courier_name, service, description, cost, etd, weight_grams,
@@ -4101,7 +4045,7 @@ export class AuthStore extends DurableObject {
       }
     } catch (error) {
       try {
-        this.ctx.storage.sql.exec("DELETE FROM shipping_quotes WHERE check_id = ?", check.id);
+        await this.r("DELETE FROM shipping_quotes WHERE check_id = ?", check.id);
       } catch { /* abaikan error pembersihan */ }
       throw error;
     }
@@ -4109,8 +4053,7 @@ export class AuthStore extends DurableObject {
 
   async findShippingQuote(id, identityKey) {
     return (
-      this.ctx.storage.sql
-        .exec(
+      (await this.q(
           `SELECT * FROM shipping_quotes
             WHERE id = ? AND identity_key = ? AND created_at >= ?
               AND used_in_order IS NULL
@@ -4118,13 +4061,12 @@ export class AuthStore extends DurableObject {
           id,
           identityKey,
           Date.now() - SHIPPING_QUOTE_TTL_MS,
-        )
-        .toArray()[0] || null
+        ))[0] || null
     );
   }
 
   async markShippingQuoteUsed(id, orderId) {
-    this.ctx.storage.sql.exec(
+    await this.r(
       "UPDATE shipping_quotes SET used_in_order = ? WHERE id = ? AND used_in_order IS NULL",
       orderId,
       id,
@@ -4132,45 +4074,35 @@ export class AuthStore extends DurableObject {
   }
 
   async analyticsSummary(from, to) {
-    const events = this.ctx.storage.sql
-      .exec(
+    const events = await this.q(
         `SELECT session_id, visitor_hash, event, path, props, created_at
            FROM analytics_events WHERE created_at >= ? AND created_at < ?`,
         from,
         to,
-      )
-      .toArray();
-    const sessions = this.ctx.storage.sql
-      .exec(
+      );
+    const sessions = await this.q(
         `SELECT id, visitor_hash, device, referrer, pageviews, started_at
            FROM web_sessions WHERE last_seen >= ? AND started_at < ?`,
         from,
         to,
-      )
-      .toArray();
-    const orders = this.ctx.storage.sql
-      .exec(
+      );
+    const orders = await this.q(
         `SELECT * FROM shop_orders
           WHERE channel = 'toko' AND created_at >= ? AND created_at < ?`,
         from,
         to,
-      )
-      .toArray();
-    const checks = this.ctx.storage.sql
-      .exec(
+      );
+    const checks = await this.q(
         "SELECT courier, created_at FROM shipping_checks WHERE created_at >= ? AND created_at < ?",
         from,
         to,
-      )
-      .toArray();
-    const quotes = this.ctx.storage.sql
-      .exec(
+      );
+    const quotes = await this.q(
         `SELECT check_id, cost, courier, used_in_order FROM shipping_quotes
           WHERE created_at >= ? AND created_at < ?`,
         from,
         to,
-      )
-      .toArray();
+      );
 
     const eventCount = (name) => events.reduce((n, e) => n + (e.event === name ? 1 : 0), 0);
     const visitorIds = new Set([
@@ -4383,7 +4315,7 @@ function safeJsonArray(value) {
 /* ------------------------------------------------------------------ */
 
 function authStub(env) {
-  return env.AUTH_STORE.get(env.AUTH_STORE.idFromName(AUTH_OBJECT_NAME));
+  return new AuthStore(env);
 }
 
 function effectiveStaffUser(user) {
@@ -4874,7 +4806,7 @@ async function handleApi(request, env, url) {
   if (path === "/api/customer/tickets" && method === "GET") {
     const { user, response } = await requireRole(request, env, ["customer"]);
     if (response) return response;
-    return json({ tickets: store.listSupportTickets(user.id, false) }, 200, { "Cache-Control": "no-store" });
+    return json({ tickets: await store.listSupportTickets(user.id, false) }, 200, { "Cache-Control": "no-store" });
   }
 
   if (path === "/api/customer/tickets" && method === "POST") {
@@ -4889,7 +4821,7 @@ async function handleApi(request, env, url) {
   if (customerTicketAttachmentMatch && method === "GET") {
     const { user, response } = await requireRole(request, env, ["customer"]);
     if (response) return response;
-    const attachment = store.getSupportAttachment(decodeURIComponent(customerTicketAttachmentMatch[1]), user.id, false);
+    const attachment = await store.getSupportAttachment(decodeURIComponent(customerTicketAttachmentMatch[1]), user.id, false);
     if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
     return new Response(base64ToBytes(attachment.dataBase64), {
       status: 200,
@@ -4901,7 +4833,7 @@ async function handleApi(request, env, url) {
   if (customerTicketMatch && method === "GET") {
     const { user, response } = await requireRole(request, env, ["customer"]);
     if (response) return response;
-    const ticket = store.getSupportTicket(decodeURIComponent(customerTicketMatch[1]), user.id, false);
+    const ticket = await store.getSupportTicket(decodeURIComponent(customerTicketMatch[1]), user.id, false);
     if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
     return json({ ticket }, 200, { "Cache-Control": "no-store" });
   }
@@ -4918,14 +4850,14 @@ async function handleApi(request, env, url) {
   if (path === "/api/support/tickets" && method === "GET") {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
-    return json({ tickets: store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
+    return json({ tickets: await store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
   }
 
   const staffTicketAttachmentMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/attachment$/);
   if (staffTicketAttachmentMatch && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
-    const attachment = store.getSupportAttachment(decodeURIComponent(staffTicketAttachmentMatch[1]), "", true);
+    const attachment = await store.getSupportAttachment(decodeURIComponent(staffTicketAttachmentMatch[1]), "", true);
     if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
     return new Response(base64ToBytes(attachment.dataBase64), {
       status: 200,
@@ -4937,7 +4869,7 @@ async function handleApi(request, env, url) {
   if (staffTicketMatch && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
-    const ticket = store.getSupportTicket(decodeURIComponent(staffTicketMatch[1]), "", true);
+    const ticket = await store.getSupportTicket(decodeURIComponent(staffTicketMatch[1]), "", true);
     if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
     return json({ ticket }, 200, { "Cache-Control": "no-store" });
   }
@@ -4946,7 +4878,7 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = store.updateSupportTicketStatus(decodeURIComponent(staffTicketMatch[1]), user, body.status, body.reason);
+    const result = await store.updateSupportTicketStatus(decodeURIComponent(staffTicketMatch[1]), user, body.status, body.reason);
     if (!result.ok) return json({ error: result.error }, 400);
     return json({ ticket: result.ticket }, 200, { "Cache-Control": "no-store" });
   }
@@ -5914,13 +5846,6 @@ async function handleApi(request, env, url) {
       await store.log(user, "EMPLOYEE_DELETE", id);
       return json({ ok: true });
     }
-  }
-
-  // TEMPORER: dump data untuk migrasi D1 (owner), dicabut setelah ekspor.
-  if (path === "/api/admin/dump-data" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner"]);
-    if (response) return response;
-    return json({ ok: true, data: await store.dumpAllTables() });
   }
 
   if (path === "/api/activity" && method === "GET") {
