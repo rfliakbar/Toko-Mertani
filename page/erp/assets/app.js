@@ -1758,7 +1758,20 @@
         location.replace('/login/');
       };
     } catch (e) {
-      location.replace('/login/?next=' + encodeURIComponent(location.pathname + location.search));
+      // Hanya sesi yang benar-benar ditolak (401) yang memaksa login ulang.
+      // Gangguan jaringan/5xx sementara tidak boleh membuat halaman berputar
+      // login ↔ dashboard; tampilkan pesan dan biarkan pengguna mencoba lagi.
+      if (e && e.status === 401) {
+        location.replace('/login/?next=' + encodeURIComponent(location.pathname + location.search));
+        return;
+      }
+      const box = $('session-error');
+      if (box) {
+        box.textContent = 'Gagal memverifikasi sesi. Periksa koneksi lalu muat ulang halaman.';
+        box.classList.remove('hidden');
+      } else {
+        console.error('Verifikasi sesi gagal sementara:', e);
+      }
     }
   }
 
