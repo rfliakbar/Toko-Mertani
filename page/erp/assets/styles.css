@@ -1152,3 +1152,22 @@ body.tm-shell #filter-bar #export-csv-btn {
 @media (min-width: 768px) {
   body.tm-shell #filter-bar #export-csv-btn .export-csv-label { display: inline; }
 }
+
+/* BMKG weather hero widget: retains dashboard welcome and active-period binding. */
+.weather-hero { position:relative; overflow:hidden; align-items:stretch; min-height:205px; gap:1.5rem; padding:1.5rem 1.75rem; border:1px solid rgba(255,255,255,.28); border-radius:18px; color:#fff; background:linear-gradient(112deg,rgba(31,91,145,.88),rgba(63,139,190,.72)),url("https://images.unsplash.com/photo- sky- clouds?auto=format&fit=crop&w=1600&q=80"); background-image:linear-gradient(112deg,rgba(27,76,125,.86),rgba(63,139,190,.66)),url("https://images.unsplash.com/photo-1534088568595-a066f410bcda?auto=format&fit=crop&w=1600&q=85"); background-size:cover; background-position:center; box-shadow:0 16px 34px rgba(45,100,150,.14); }
+.weather-hero-copy { display:flex; flex-direction:column; justify-content:center; flex:1 1 58%; }
+.weather-eyebrow { font-size:10px; font-weight:800; letter-spacing:.18em; color:#e0f2fe; }
+.weather-welcome { margin-top:.35rem; font-size:clamp(1.25rem,2.2vw,1.65rem); font-weight:800; line-height:1.2; color:#fff; }
+.weather-description { margin-top:.55rem; max-width:620px; font-size:12px; color:rgba(255,255,255,.92); }
+.weather-meta { display:flex; flex-wrap:wrap; gap:.5rem 1rem; margin-top:1.1rem; font-size:11px; font-weight:600; color:#fff; }
+.weather-meta span { display:inline-flex; align-items:center; gap:.35rem; }
+.weather-meta svg { width:13px; height:13px; }
+.weather-source { margin-top:.45rem; font-size:9px; color:rgba(255,255,255,.75); }
+.weather-hero-data { display:flex; flex-direction:column; align-items:center; justify-content:center; flex:0 1 250px; min-width:190px; text-align:center; }
+.weather-symbol { font-size:28px; line-height:1; filter:drop-shadow(0 2px 5px rgba(0,0,0,.15)); }
+.weather-temperature { font-size:clamp(3.2rem,5vw,4.3rem); font-weight:700; line-height:1; letter-spacing:-.06em; color:#fff; text-shadow:0 2px 12px rgba(0,0,0,.12); }
+.weather-range { margin-top:.4rem; font-size:12px; font-weight:700; color:#f0f9ff; }
+.weather-period-badge { display:flex; flex-direction:column; gap:.2rem; margin-top:.85rem; padding:.45rem .75rem; border:1px solid rgba(255,255,255,.32); border-radius:10px; background:rgba(15,47,78,.24); backdrop-filter:blur(5px); }
+.weather-period-badge span { font-size:8px; letter-spacing:.08em; font-weight:800; color:#dbeafe; }
+.weather-period-badge strong { font-size:10px; color:#fff; }
+@media(max-width:640px){.weather-hero{padding:1.1rem;gap:1rem}.weather-hero-data{flex:1 1 100%;min-width:0;flex-direction:row;flex-wrap:wrap;gap:.45rem .8rem;justify-content:flex-start;text-align:left}.weather-symbol{font-size:22px}.weather-temperature{font-size:2.6rem}.weather-range{margin:0}.weather-period-badge{margin:0 0 0 auto}.weather-meta{margin-top:.85rem}}
