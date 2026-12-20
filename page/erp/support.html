@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Bantuan Pelanggan — MertaniSuite</title>
+  <title>Laporan Customer — MertaniSuite</title>
   <link rel="stylesheet" href="/toko/assets/store.css">
   <style>
     :root{color-scheme:light}
@@ -32,8 +32,8 @@
 <body>
   <main class="shell">
     <header class="head">
-      <div><p class="muted" style="margin:0 0 5px;">MERTANISUITE · ERP / ADMIN</p><h1 style="margin:0;font-size:26px;">Bantuan & Laporan Pelanggan</h1><p class="muted">Tinjau kendala pelanggan, perbarui status, dan kirim tanggapan.</p></div>
-      <a class="btn secondary" href="/erp/">Kembali ke Kasir</a>
+      <div><p class="muted" style="margin:0 0 5px;">MERTANISUITE · ERP / ADMIN</p><h1 style="margin:0;font-size:26px;">Laporan Customer</h1><p class="muted">Kelola laporan pelanggan, perbarui status penanganan, dan kirim tanggapan.</p></div>
+      <a class="btn secondary" href="/kasir/">Kembali ke Kasir</a>
     </header>
     <div id="notice" class="notice" hidden role="status"></div>
     <div class="layout">
@@ -87,7 +87,7 @@
   $('refresh').addEventListener('click',function(){load().catch(function(err){showNotice(err.message)})});
   $('saveStatus').addEventListener('click',async function(){var b=$('saveStatus');b.disabled=true;try{await api('/api/support/tickets/'+encodeURIComponent(activeId),{method:'PATCH',body:{status:$('statusSelect').value,reason:$('reason').value}});showNotice('Status laporan berhasil diperbarui.');await open(activeId)}catch(e){showNotice(e.message)}finally{b.disabled=false}});
   $('replyForm').addEventListener('submit',async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;try{await api('/api/support/tickets/'+encodeURIComponent(activeId)+'/messages',{method:'POST',body:{message:$('reply').value.trim()}});$('reply').value='';showNotice('Tanggapan berhasil dikirim.');await open(activeId)}catch(err){showNotice(err.message)}finally{b.disabled=false}});
-  load().catch(function(e){showNotice(e.message);$('ticketList').textContent='Daftar laporan tidak dapat dimuat. Pastikan Anda login sebagai Pemilik atau petugas Kasir.'});
+  load().catch(function(e){showNotice(e.message);$('ticketList').textContent='Daftar laporan tidak dapat dimuat. Pastikan Anda login menggunakan akun Pemilik.'});
 })();
 </script>
 </body>
