@@ -5114,9 +5114,101 @@ async function handleApi(request, env, url) {
     return json({ orders: await store.listOrders(user, all) });
   }
 
+
+  /* ---------------- API riwayat khusus pelanggan ---------------- */
+  if (path === "/api/customer/orders" && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    return json({ orders: await store.listOrders(user, false) }, 200, { "Cache-Control": "no-store" });
+  }
+
+  const customerOrderMatch = path.match(/^\/api\/customer\/orders\/([^/]+)$/);
+  if (customerOrderMatch && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const detail = await store.getOrderDetail(decodeURIComponent(customerOrderMatch[1]));
+    if (!detail || !canReadOrder(user, detail.order)) {
+      return json({ error: "Pesanan tidak ditemukan." }, 404, { "Cache-Control": "no-store" });
+    }
+    return json(detail, 200, { "Cache-Control": "no-store" });
+  }
+
+  const customerProofMatch = path.match(/^\/api\/customer\/orders\/([^/]+)\/payment-proof$/);
+  if (customerProofMatch && (method === "GET" || method === "POST")) {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const orderId = decodeURIComponent(customerProofMatch[1]);
+    const detail = await store.getOrderDetail(orderId);
+    if (!detail || !canReadOrder(user, detail.order)) {
+      return json({ error: "Bukti pembayaran tidak ditemukan." }, 404);
+    }
+    if (method === "GET") {
+      const proof = await store.getPaymentProof(orderId);
+      if (!proof || !proof.dataBase64) return json({ error: "Bukti pembayaran belum diunggah." }, 404);
+      try {
+        return new Response(base64ToBytes(proof.dataBase64), {
+          status: 200,
+          headers: { "Content-Type": proof.mimeType || "image/jpeg", "Cache-Control": "no-store" },
+        });
+      } catch {
+        return json({ error: "Data bukti pembayaran tidak valid." }, 500);
+      }
+    }
+    let form;
+    try { form = await request.formData(); }
+    catch { return json({ error: "Format unggahan harus multipart/form-data." }, 400); }
+    const uploadedFile = form.get("file");
+    if (!uploadedFile || typeof uploadedFile.arrayBuffer !== "function") {
+      return json({ error: "File bukti pembayaran wajib dipilih." }, 400);
+    }
+    if (uploadedFile.size <= 0 || uploadedFile.size > 2 * 1024 * 1024) {
+      return json({ error: "Ukuran file bukti pembayaran maksimal 2 MB." }, 400);
+    }
+    const bytes = new Uint8Array(await uploadedFile.arrayBuffer());
+    let detectedMime = "";
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) detectedMime = "image/jpeg";
+    else if (bytes.length >= 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) detectedMime = "image/png";
+    else if (bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) detectedMime = "image/webp";
+    if (!detectedMime) return json({ error: "Format file tidak valid. Gunakan gambar JPG, JPEG, PNG, atau WEBP." }, 400);
+    const result = await store.uploadPaymentProof(orderId, user, {
+      dataBase64: bytesToBase64(bytes),
+      mimeType: detectedMime,
+      fileName: uploadedFile.name || "bukti-qris.jpg",
+    });
+    if (!result.ok) return json({ error: result.error }, result.statusCode || 400);
+    return json({ order: result.order });
+  }
+
+  const customerActionMatch = path.match(/^\/api\/customer\/orders\/([^/]+)\/action$/);
+  if (customerActionMatch && method === "PATCH") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const context = await trackingContext(request, env, store, url, { create: false });
+    const result = await store.advanceOrder(decodeURIComponent(customerActionMatch[1]), body, user, context);
+    if (!result.ok) return json({ error: result.error }, 400);
+    await dispatchOrderNotifications(store, env, result.notifications);
+    return json({ order: result.order });
+  }
+
+  const customerReviewMatch = path.match(/^\/api\/customer\/orders\/([^/]+)\/reviews$/);
+  if (customerReviewMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const result = await store.createReview(
+      decodeURIComponent(customerReviewMatch[1]),
+      user,
+      await readJson(request),
+    );
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ review: result.review }, 201);
+  }
+
   const orderDetailMatch = path.match(/^\/api\/orders\/([^/]+)$/);
   if (orderDetailMatch && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     const detail = await store.getOrderDetail(decodeURIComponent(orderDetailMatch[1]));
     if (!detail || !canReadOrder(user, detail.order)) {
@@ -5127,7 +5219,7 @@ async function handleApi(request, env, url) {
 
   const proofMatch = path.match(/^\/api\/orders\/([^/]+)\/payment-proof$/);
   if (proofMatch && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     const orderId = decodeURIComponent(proofMatch[1]);
     const detail = await store.getOrderDetail(orderId);
@@ -5218,7 +5310,7 @@ async function handleApi(request, env, url) {
 
   const actionMatch = path.match(/^\/api\/orders\/([^/]+)\/action$/);
   if (actionMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
