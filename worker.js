@@ -5394,7 +5394,7 @@ async function handleApi(request, env, url) {
   /* ---------------- Penjualan Kasir (satu database dengan katalog) ---------------- */
 
   if (path === "/api/pos/sales" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const result = await store.recordPosSale(user, await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5403,20 +5403,20 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/transactions" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     // URLSearchParams tidak bisa dikirim lewat RPC Durable Object; kirim objek biasa.
     return json(await store.listTransactions(Object.fromEntries(url.searchParams.entries())));
   }
 
   if (path === "/api/customers" && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     return json({ customers: await store.listPosCustomers() });
   }
 
   if (path === "/api/customers" && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const result = await store.createPosCustomer(await readJson(request));
     if (!result.ok) return json({ error: result.error }, 400);
@@ -5628,7 +5628,7 @@ async function handleApi(request, env, url) {
 
   const paymentMatch = path.match(/^\/api\/orders\/([^/]+)\/payment$/);
   if (paymentMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
@@ -5684,7 +5684,7 @@ async function handleApi(request, env, url) {
 
   const legacyOrderMatch = path.match(/^\/api\/orders\/([^/]+)$/);
   if (legacyOrderMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
