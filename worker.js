@@ -1841,7 +1841,7 @@ export class AuthStore extends DurableObject {
       // Only refresh seeded demo products. Never touch manually managed products.
       if (product.isDemo !== true) return product;
       const image = demoProductImage(product.name);
-      const match = String(product.id || "").match(/^DEMO-PRD-(\\d{3})$/);
+      const match = String(product.id || "").match(/^DEMO-PRD-(\d{3})$/);
       const number = match ? Number(match[1]) : 0;
       // Restore the original demo promo set if its promo metadata was lost.
       // Promo products are the first three items in categories 3, 6, 7, and 8.
