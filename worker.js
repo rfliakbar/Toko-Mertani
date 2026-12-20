@@ -358,18 +358,28 @@ async function verifyPassword(password, stored) {
 /* Helper                                                              */
 /* ------------------------------------------------------------------ */
 
+function normalizeStaffRole(value) {
+  const role = String(value || "").trim().toLowerCase();
+  if (["owner", "pemilik"].includes(role)) return "owner";
+  if (["cashier", "kasir"].includes(role)) return "cashier";
+  if (["warehouse", "gudang", "karyawan"].includes(role)) return "warehouse";
+  if (["customer", "pelanggan"].includes(role)) return "customer";
+  return role;
+}
+
 function publicUser(row) {
   if (!row) return null;
+  const role = normalizeStaffRole(row.role);
   return {
     id: row.id,
     name: row.name,
     email: row.email,
-    role: row.role,
-    role_label: ROLE_LABEL[row.role] || row.role,
+    role,
+    role_label: ROLE_LABEL[role] || row.role,
     active: Boolean(row.active),
     created_at: row.created_at,
     updated_at: row.updated_at,
-    redirect: ROLE_LANDING[row.role] || "/login/",
+    redirect: ROLE_LANDING[role] || "/login/",
   };
 }
 
