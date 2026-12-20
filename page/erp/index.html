@@ -623,31 +623,8 @@
         <div id="ai-plan-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
       </div>
 
-      <div class="card p-4">
-        <h3 class="font-bold text-sm text-agri-950 mb-1 flex items-center gap-1.5"><i data-lucide="message-square-text" class="w-4 h-4 text-agri-700"></i> Tanya AI tentang bisnis Anda</h3>
-        <p class="text-[11px] text-slate-500 mb-3">Contoh: "Produk mana yang harus saya restock minggu ini?" atau "Bagaimana cara menaikkan margin?"</p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="ai-question" placeholder="Tulis pertanyaan bisnis Anda…" class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500">
-          <button onclick="App.askAI()" class="px-5 py-2.5 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-sm font-bold flex items-center justify-center gap-2">
-            <i data-lucide="send" class="w-4 h-4"></i> Tanya
-          </button>
-        </div>
-        <div id="ai-answer-wrap" class="mt-4 hidden">
-          <div class="flex items-center gap-2 mb-2">
-            <div class="w-7 h-7 rounded-lg bg-agri-600 text-white flex items-center justify-center"><i data-lucide="sparkles" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold text-agri-950">Jawaban AI</span>
-            <span class="text-[10px] text-slate-400" id="ai-answer-meta"></span>
-          </div>
-          <div id="ai-answer" class="ai-prose bg-agri-50/60 border border-agri-100 rounded-xl p-4"></div>
-        </div>
-      </div>
 
-      <div class="card p-4 bg-slate-50 border-slate-200">
-        <p class="text-[11.5px] text-slate-600 flex items-start gap-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-agri-600 flex-shrink-0 mt-0.5"></i>
-          <span><b>Mode offline</b> menggunakan mesin analitik deterministik pada data ERP Anda - tidak mengirim data ke mana pun. Untuk insight naratif lebih kaya, hubungkan API AI (OpenAI/OpenRouter/Groq/Ollama) di menu <a href="#" data-view="pengaturan" class="font-bold text-agri-700 underline">Pengaturan &amp; AI</a>. Data hanya dikirim saat Anda menekan tombol analisis.</span>
-        </p>
-      </div>
+
     </section>
 
     <!-- ================================================================
