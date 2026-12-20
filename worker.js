@@ -681,6 +681,10 @@ function publicProduct(row, catalogUpdatedAt) {
     weightMissing: !(Number(row.weightGrams) > 0),
     image: typeof row.image === "string" ? row.image : "",
     active: row.active !== false,
+    originalPrice: Number(row.originalPrice) > Number(row.price) ? Math.floor(Number(row.originalPrice)) : null,
+    discountLabel: row.discountLabel || "",
+    isPromo: row.isPromo === true && Number(row.originalPrice) > Number(row.price),
+    isDemo: row.isDemo === true || String(row.id || "").startsWith("DEMO-PRD-"),
     updatedAt: row.updatedAt || catalogUpdatedAt,
     ...weather,
     ...weatherFieldsSnake(weather),
@@ -1795,6 +1799,99 @@ export class AuthStore extends DurableObject {
     return banners;
   }
 
+
+  async seedDemoData() {
+    const categories = [
+      { name: "Produk Pertanian", image: "/toko/assets/categories/pestisida.jpg", products: [
+        ["Herbisida Sistemik 1 Liter",78000,"botol"],["Insektisida Pertanian 100 ml",32000,"botol"],["Fungisida Protektif 250 gram",46000,"pack"],["Perekat Perata Tanaman 100 ml",18000,"botol"],["Nutrisi Daun Tanaman 500 ml",35000,"botol"],["Kapur Pertanian 5 kg",22000,"karung"],["Mulsa Plastik Hitam Perak 1 kg",58000,"roll"],["Perangkap Serangga Kuning 10 lembar",15000,"pack"],["ZPT Perangsang Akar 100 ml",27000,"botol"],["Media Tanam Siap Pakai 5 kg",24000,"karung"]
+      ]},
+      { name: "Pupuk", image: "/toko/assets/categories/pupuk.jpg", products: [
+        ["Pupuk NPK 16-16-16 1 kg",18000,"kg"],["Pupuk Urea 1 kg",12000,"kg"],["Pupuk KCl 1 kg",16000,"kg"],["Pupuk SP-36 1 kg",14000,"kg"],["Pupuk Organik Granul 5 kg",28000,"karung"],["Pupuk Kompos 5 kg",22000,"karung"],["Pupuk ZA 1 kg",11000,"kg"],["Pupuk Dolomit 5 kg",19000,"karung"],["Pupuk MKP 250 gram",26000,"pack"],["Pupuk Gandasil B 100 gram",14000,"pack"]
+      ]},
+      { name: "Benih dan Bibit", image: "/toko/assets/categories/benih.jpg", products: [
+        ["Benih Cabai Rawit 10 gram",18000,"pack"],["Benih Tomat 10 gram",12000,"pack"],["Benih Mentimun 10 gram",11000,"pack"],["Benih Kangkung 100 gram",15000,"pack"],["Benih Bayam 100 gram",14000,"pack"],["Benih Jagung Manis 250 gram",28000,"pack"],["Benih Padi Inpari 1 kg",24000,"kg"],["Bibit Terong Ungu",5000,"batang"],["Bibit Pepaya California",12000,"batang"],["Bibit Jeruk Siam",25000,"batang"]
+      ]},
+      { name: "Peralatan Pertanian", image: "/toko/assets/categories/alat-pertanian.jpg", products: [
+        ["Cangkul Baja Gagang Kayu",65000,"pcs"],["Sekop Taman Serbaguna",42000,"pcs"],["Sprayer Manual 2 Liter",48000,"pcs"],["Gunting Pangkas Tanaman",35000,"pcs"],["Selang Air 10 Meter",55000,"roll"],["Gembor Plastik 5 Liter",28000,"pcs"],["Garpu Tanam 3 Gigi",24000,"pcs"],["Hand Sprayer 16 Liter",185000,"pcs"],["Sarung Tangan Kebun",18000,"pasang"],["Tali Pengikat Tanaman 100 Meter",16000,"roll"]
+      ]},
+      { name: "Perlengkapan Pertanian", image: "/toko/assets/categories/alat-pertanian.jpg", products: [
+        ["Polybag 15 x 20 cm isi 100",12000,"pack"],["Polybag 20 x 25 cm isi 100",18000,"pack"],["Tray Semai 105 Lubang",22000,"pcs"],["Pot Plastik Tanaman 20 cm",9000,"pcs"],["Ajir Bambu 1 Meter",1500,"batang"],["Tali Rafia 1 kg",22000,"roll"],["Jaring Pelindung Tanaman 2 x 5 m",48000,"lembar"],["Plastik UV Greenhouse 1 m",18000,"meter"],["Label Tanaman isi 20",10000,"pack"],["Ember Panen 20 Liter",35000,"pcs"]
+      ]},
+      { name: "Produk Peternakan", image: "/toko/assets/categories/pakan-ternak.jpg", products: [
+        ["Pakan Ayam Pedaging Starter 1 kg",12500,"kg"],["Pakan Ayam Pedaging Finisher 1 kg",11500,"kg"],["Pakan Ayam Petelur 1 kg",12000,"kg"],["Konsentrat Sapi 1 kg",14500,"kg"],["Dedak Halus 5 kg",26000,"karung"],["Jagung Giling 1 kg",8500,"kg"],["Mineral Ternak 500 gram",22000,"pack"],["Vitamin Unggas 100 ml",18000,"botol"],["Pakan Kambing Pelet 1 kg",13500,"kg"],["Probiotik Ternak 100 ml",25000,"botol"]
+      ]},
+      { name: "Produk Perikanan", image: "/toko/assets/categories/pakan-ternak.jpg", products: [
+        ["Pelet Ikan Apung 1 mm 1 kg",18000,"kg"],["Pelet Ikan Apung 2 mm 1 kg",17000,"kg"],["Pelet Ikan Tenggelam 1 kg",15000,"kg"],["Pakan Lele Starter 1 kg",19000,"kg"],["Pakan Lele Pembesaran 1 kg",14500,"kg"],["Pakan Gurami 1 kg",16500,"kg"],["Pakan Nila 1 kg",15500,"kg"],["Probiotik Kolam 100 ml",28000,"botol"],["Vitamin Ikan 100 ml",22000,"botol"],["Mineral Ikan 250 gram",18000,"pack"]
+      ]},
+      { name: "Produk Hewan Peliharaan", image: "/toko/assets/categories/pakan-ternak.jpg", products: [
+        ["Makanan Kucing Adult 1 kg",38000,"pack"],["Makanan Kucing Kitten 500 gram",26000,"pack"],["Makanan Anjing Adult 1 kg",42000,"pack"],["Pasir Kucing Bentonite 5 Liter",32000,"pack"],["Snack Kucing 60 gram",14000,"pack"],["Pakan Burung Kicau 500 gram",18000,"pack"],["Pakan Ikan Hias 100 gram",12000,"pack"],["Vitamin Kucing 30 ml",25000,"botol"],["Shampoo Hewan 250 ml",28000,"botol"],["Suplemen Burung 30 ml",16000,"botol"]
+      ]}
+    ];
+    const catalog = await this.getCatalog();
+    const existingIds = new Set(catalog.products.map((p) => String(p.id)));
+    const demoProducts = [];
+    let number = 1;
+    for (const category of categories) {
+      for (let index = 0; index < category.products.length; index += 1) {
+        const [name, basePrice, unit] = category.products[index];
+        const id = "DEMO-PRD-" + String(number).padStart(3, "0");
+        const promoEligible = ["Benih dan Bibit", "Produk Peternakan", "Produk Perikanan", "Produk Hewan Peliharaan"].includes(category.name);
+        const isPromo = promoEligible && index < 3;
+        const price = isPromo ? Math.round(basePrice * 0.9 / 100) * 100 : basePrice;
+        demoProducts.push({
+          id, sku: "DEMO-SKU-" + String(number).padStart(3, "0"), name, category: category.name,
+          price, originalPrice: isPromo ? basePrice : null, discountLabel: isPromo ? "Promo MERTANI" : "",
+          isPromo, isDemo: true, unit, stock: 15 + ((number * 7) % 36), weightGrams: unit === "kg" ? 1000 : 500,
+          image: category.image, active: true, rackCategory: category.name, rackMinStock: 3
+        });
+        number += 1;
+      }
+    }
+    const merged = [...catalog.products, ...demoProducts.filter((p) => !existingIds.has(p.id))];
+    const catalogResult = await this.setCatalog(merged);
+    if (!catalogResult.ok) return catalogResult;
+    const customers = [
+      ["demo_customer_01","Andi Pratama","demo+andi@local.invalid","080000000101","Jl. Melati No. 12, Semarang"],
+      ["demo_customer_02","Siti Rahma","demo+siti@local.invalid","080000000102","Jl. Kenanga No. 8, Semarang"],
+      ["demo_customer_03","Budi Santoso","demo+budi@local.invalid","080000000103","Jl. Mawar No. 4, Ungaran"],
+      ["demo_customer_04","Dewi Lestari","demo+dewi@local.invalid","080000000104","Jl. Cempaka No. 21, Demak"],
+      ["demo_customer_05","Rizky Maulana","demo+rizky@local.invalid","080000000105","Jl. Anggrek No. 7, Kendal"],
+      ["demo_customer_06","Nur Aisyah","demo+aisyah@local.invalid","080000000106","Jl. Flamboyan No. 5, Salatiga"],
+      ["demo_customer_07","Agus Setiawan","demo+agus@local.invalid","080000000107","Jl. Teratai No. 10, Semarang"],
+      ["demo_customer_08","Maya Putri","demo+maya@local.invalid","080000000108","Jl. Dahlia No. 3, Ambarawa"]
+    ];
+    const now = Date.now();
+    const dummyHash = await hashPassword("demo-account-disabled-" + crypto.randomUUID());
+    for (const [id, name, email, phone, address] of customers) {
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO customers (id, name, email, phone, password_hash, active, created_at, updated_at, customer_type, address) VALUES (?, ?, ?, ?, ?, 1, ?, ?, 'demo', ?)",
+        id, name, email, phone, dummyHash, now, now, address
+      );
+    }
+    const paymentMethods = [["tunai","Tunai"],["transfer","Transfer Bank"],["qris","QRIS"]];
+    for (let index = 0; index < 12; index += 1) {
+      const first = demoProducts[(index * 5 + 2) % demoProducts.length];
+      const second = demoProducts[(index * 7 + 19) % demoProducts.length];
+      const items = [
+        { id:first.id, sku:first.sku, name:first.name, category:first.category, price:first.price, qty:1+(index%3), unit:first.unit },
+        { id:second.id, sku:second.sku, name:second.name, category:second.category, price:second.price, qty:1+(index%2), unit:second.unit }
+      ];
+      const subtotal = items.reduce((sum,item)=>sum+item.price*item.qty,0);
+      const discount = index%4===0 ? Math.round(subtotal*0.05) : 0;
+      const total = subtotal-discount;
+      const payment = paymentMethods[index%paymentMethods.length];
+      const customer = customers[index%customers.length];
+      const createdAt = now-(index*2+1)*86400000;
+      const suffix = String(index+1).padStart(3,"0");
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO pos_sales (id, client_id, invoice, payment, payment_label, subtotal, discount, tax, total, items, cashier, source, created_at, customer_id, customer_name, customer_phone) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'Data Demo', 'demo', ?, ?, ?, ?)",
+        "demo_sale_"+suffix, "demo-client-"+suffix, "DEMO-INV-"+suffix, payment[0], payment[1],
+        subtotal, discount, total, JSON.stringify(items), createdAt, customer[0], customer[1], customer[3]
+      );
+    }
+    return { ok:true, productsAdded:demoProducts.filter((p)=>!existingIds.has(p.id)).length, customersAdded:customers.length, transactionsAdded:12 };
+  }
+
   async getCatalog() {
     const row = this.ctx.storage.sql
       .exec("SELECT data, updated_at FROM catalog WHERE id = 1 LIMIT 1")
@@ -1852,6 +1949,10 @@ export class AuthStore extends DurableObject {
         })(),
         image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
         active: p.active !== false,
+        originalPrice: Number(p.originalPrice) > Number(p.price) ? Math.floor(Number(p.originalPrice)) : null,
+        discountLabel: cleanText(p.discountLabel, 60),
+        isPromo: p.isPromo === true && Number(p.originalPrice) > Number(p.price),
+        isDemo: p.isDemo === true || String(p.id).startsWith("DEMO-PRD-"),
           rackCategory: cleanText(p.rackCategory === undefined ? old?.rackCategory : p.rackCategory, 100),
           rackMinStock: Number.isFinite(Number(rawMin)) ? Math.max(0, Math.min(1000000, Math.floor(Number(rawMin)))) : 0,
           ...normalizeWeatherProductFields(p, old || {}),
@@ -3122,7 +3223,7 @@ export class AuthStore extends DurableObject {
     const catalog = await this.getCatalog();
     const categoryById = new Map(catalog.products.map((p) => [p.id, p.category || "Lainnya"]));
     return customers.map((c) => ({
-      id: c.id, name: c.name, email: c.email || "", phone: c.phone || "", address: c.address || "",
+      id: c.id, name: c.name, email: c.email || "", phone: c.phone || "", address: c.address || "", isDemo: String(c.id).startsWith("demo_customer_"),
       type: c.customer_type || "online", onlineOrders: c.online_orders || 0, posOrders: c.pos_orders || 0,
       totalSpent: (c.online_total || 0) + (c.pos_total || 0),
       interests: [...new Set([
@@ -3215,7 +3316,9 @@ export class AuthStore extends DurableObject {
         paymentLabel: sale.paymentLabel,
         paymentStatus: "lunas",
         status: "selesai",
-        channel: "offline",
+        channel: sale.source === "demo" ? "demo" : "offline",
+        source: sale.source || "kasir",
+        isDemo: sale.source === "demo",
         cashier: sale.cashier || "",
         note: "",
       };
@@ -4833,6 +4936,15 @@ async function handleApi(request, env, url) {
     await store.setStorefrontBanners(banners);
     await store.log(user, "STOREFRONT_BANNERS_UPDATE", banners.length + " poster diperbarui");
     return json({ ok: true, banners });
+  }
+
+  if (path === "/api/demo/seed" && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const result = await store.seedDemoData();
+    if (!result.ok) return json({ error: result.error || "Gagal menyiapkan data demo." }, 500);
+    await store.log(user, "DEMO_DATA_SEED", JSON.stringify(result));
+    return json(result);
   }
 
   if (path === "/api/catalog" && method === "GET") {
