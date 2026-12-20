@@ -440,7 +440,7 @@
     }
 
     function categories() {
-      return ['Semua'].concat(["Produk Pertanian","Pupuk","Benih dan Bibit","Peralatan Pertanian","Perlengkapan Pertanian","Produk Perikanan","Produk Peternakan","Produk Hewan Peliharaan"]);
+      return ['Semua'].concat(["Produk Pertanian","Pupuk","Benih dan Bibit","Peralatan Pertanian","Perlengkapan Pertanian","Produk Peternakan","Produk Perikanan","Produk Hewan Peliharaan"]);
     }
     function renderCategories() {
       var cats = categories();
