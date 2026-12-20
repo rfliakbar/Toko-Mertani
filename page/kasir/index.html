@@ -2271,7 +2271,17 @@
                 var erpReturn = document.getElementById('owner-erp-return');
                 if (erpReturn && user.role === 'owner') erpReturn.classList.remove('hidden');
                 var customerReports = document.getElementById('owner-customer-reports');
-                if (customerReports) {\n                    var reportRole = String(user.role || '').toLowerCase();\n                    var reportRoleLabel = String(user.role_label || '').toLowerCase();\n                    if (reportRole === 'owner' || reportRole === 'cashier' || reportRoleLabel === 'pemilik' || reportRoleLabel === 'kasir') {\n                        customerReports.classList.remove('hidden');\n                        customerReports.setAttribute('aria-hidden', 'false');\n                    } else {\n                        customerReports.classList.add('hidden');\n                        customerReports.setAttribute('aria-hidden', 'true');\n                    }\n                }
+                if (customerReports) {
+                    var reportRole = String(user.role || '').toLowerCase();
+                    var reportRoleLabel = String(user.role_label || '').toLowerCase();
+                    if (reportRole === 'owner' || reportRole === 'cashier' || reportRoleLabel === 'pemilik' || reportRoleLabel === 'kasir') {
+                        customerReports.classList.remove('hidden');
+                        customerReports.setAttribute('aria-hidden', 'false');
+                    } else {
+                        customerReports.classList.add('hidden');
+                        customerReports.setAttribute('aria-hidden', 'true');
+                    }
+                }
 
                 document.getElementById('greeting-name').textContent = name;
                 document.getElementById('sidebar-user-name').textContent = name;
