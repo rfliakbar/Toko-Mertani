@@ -1803,7 +1803,7 @@ export class AuthStore extends DurableObject {
       try {
         const parsed = JSON.parse(row.data);
         const storedProducts = (Array.isArray(parsed) ? parsed : []);
-        const isSeedProduct = (p) => /^PRD-20(?:0[1-9]|[1-7]\d|80)$/.test(String(p && p.id || ''));
+        const isSeedProduct = (p) => /^(?:PRD-20(?:0[1-9]|[1-7]\d|80)|PRD-10\d\d)$/.test(String(p && p.id || ''));
         const products = storedProducts
           .filter((product) => !isSeedProduct(product))
           .map((product) => ({ ...product, ...normalizeWeatherProductFields(product, product) }));
