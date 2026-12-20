@@ -5962,6 +5962,26 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Logout berbasis navigasi server: tidak bergantung pada fetch JavaScript
+    // yang dapat gagal/terputus sebelum cookie sesi dihapus.
+    if (url.pathname === "/logout" && request.method === "GET") {
+      const store = authStub(env);
+      const token = readCookie(request.headers.get("Cookie"), STAFF_COOKIE_NAME);
+      try {
+        await store.destroySession(token);
+      } catch (error) {
+        console.error("Gagal menghapus sesi staf melalui /logout:", error);
+      }
+      return new Response(null, {
+        status: 303,
+        headers: {
+          Location: "/login/?logged_out=1",
+          "Cache-Control": "no-store",
+          "Set-Cookie": clearCookie(url, STAFF_COOKIE_NAME),
+        },
+      });
+    }
+
     if (url.pathname.startsWith("/api/")) {
       return handleApi(request, env, url);
     }
