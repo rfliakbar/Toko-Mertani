@@ -264,88 +264,7 @@ function deviceFromUserAgent(header) {
  * (mis. sebelum halaman Gudang pernah menyimpan produk).
  */
 const SEED_CATALOG = [
-  /* DUMMY-CATALOG:START digenerate scripts/generate-dummy-catalog.mjs, 100 produk (20 per kategori) */
-  { id: "PRD-2001", sku: "PST-01", name: "Pestisida Nabati Neem Oil 500 ml", category: "Produk Pertanian", price: 52000, unit: "botol", stock: 74, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2002", sku: "PST-02", name: "Herbisida Glifosat 480 SL 1 L", category: "Produk Pertanian", price: 61000, unit: "botol", stock: 75, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2003", sku: "PST-03", name: "Insektisida Abamektin 100 ml", category: "Produk Pertanian", price: 39000, unit: "botol", stock: 76, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2004", sku: "PST-04", name: "Fungisida Mankozeb 500 g", category: "Produk Pertanian", price: 45000, unit: "pak", stock: 77, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2005", sku: "PST-05", name: "Fungisida Tembaga 250 g", category: "Produk Pertanian", price: 42000, unit: "pak", stock: 78, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2006", sku: "PST-06", name: "Rodentisida Umpan Tikus 100 g", category: "Produk Pertanian", price: 18000, unit: "pak", stock: 79, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2007", sku: "PST-07", name: "Moluskisida Pengendali Keong 250 g", category: "Produk Pertanian", price: 17000, unit: "pak", stock: 80, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2008", sku: "PST-08", name: "Pestisida Nabati Serai Wangi 500 ml", category: "Produk Pertanian", price: 36000, unit: "botol", stock: 81, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2009", sku: "PST-09", name: "Perangkap Lalat Buah 10 pcs", category: "Produk Pertanian", price: 25000, unit: "pak", stock: 82, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2010", sku: "PST-10", name: "Perekat Perata Tanaman 100 ml", category: "Produk Pertanian", price: 22000, unit: "botol", stock: 83, image: "/assets/products/category-pst.svg", active: true },
-  { id: "PRD-2011", sku: "PPK-01", name: "Pupuk Urea 50 kg", category: "Pupuk", price: 185000, unit: "karung", stock: 84, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2012", sku: "PPK-02", name: "Pupuk NPK 16-16-16 1 kg", category: "Pupuk", price: 25000, unit: "pak", stock: 85, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2013", sku: "PPK-03", name: "Pupuk SP-36 50 kg", category: "Pupuk", price: 195000, unit: "karung", stock: 25, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2014", sku: "PPK-04", name: "Pupuk KCL 50 kg", category: "Pupuk", price: 285000, unit: "karung", stock: 26, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2015", sku: "PPK-05", name: "Pupuk ZA 50 kg", category: "Pupuk", price: 165000, unit: "karung", stock: 27, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2016", sku: "PPK-06", name: "Pupuk Kompos Organik 10 kg", category: "Pupuk", price: 38000, unit: "karung", stock: 28, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2017", sku: "PPK-07", name: "Pupuk Kandang Fermentasi 20 kg", category: "Pupuk", price: 48000, unit: "karung", stock: 29, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2018", sku: "PPK-08", name: "Pupuk Dolomit 25 kg", category: "Pupuk", price: 68000, unit: "karung", stock: 30, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2019", sku: "PPK-09", name: "Pupuk Cair Organik 1 L", category: "Pupuk", price: 30000, unit: "botol", stock: 31, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2020", sku: "PPK-10", name: "Pupuk MKP 1 kg", category: "Pupuk", price: 62000, unit: "pak", stock: 32, image: "/assets/products/category-ppk.svg", active: true },
-  { id: "PRD-2021", sku: "BNH-01", name: "Benih Padi Inpari 32 5 kg", category: "Benih dan Bibit", price: 78000, unit: "pak", stock: 33, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2022", sku: "BNH-02", name: "Benih Jagung Hibrida 1 kg", category: "Benih dan Bibit", price: 65000, unit: "pak", stock: 34, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2023", sku: "BNH-03", name: "Benih Cabai Rawit 100 g", category: "Benih dan Bibit", price: 48000, unit: "pak", stock: 35, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2024", sku: "BNH-04", name: "Benih Tomat Servo F1 50 g", category: "Benih dan Bibit", price: 39000, unit: "pak", stock: 36, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2025", sku: "BNH-05", name: "Benih Terong Ungu 50 g", category: "Benih dan Bibit", price: 28000, unit: "pak", stock: 37, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2026", sku: "BNH-06", name: "Benih Mentimun 100 g", category: "Benih dan Bibit", price: 34000, unit: "pak", stock: 38, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2027", sku: "BNH-07", name: "Benih Kangkung 250 g", category: "Benih dan Bibit", price: 22000, unit: "pak", stock: 39, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2028", sku: "BNH-08", name: "Benih Bayam Hijau 100 g", category: "Benih dan Bibit", price: 18000, unit: "pak", stock: 40, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2029", sku: "BNH-09", name: "Bibit Jeruk Siam", category: "Benih dan Bibit", price: 35000, unit: "batang", stock: 41, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2030", sku: "BNH-10", name: "Bibit Alpukat Mentega", category: "Benih dan Bibit", price: 55000, unit: "batang", stock: 42, image: "/assets/products/category-bnh.svg", active: true },
-  { id: "PRD-2031", sku: "ALT-01", name: "Cangkul Baja Gagang Kayu", category: "Peralatan Pertanian", price: 98000, unit: "unit", stock: 43, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2032", sku: "ALT-02", name: "Sprayer Manual 16 L", category: "Peralatan Pertanian", price: 165000, unit: "unit", stock: 44, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2033", sku: "ALT-03", name: "Sprayer Elektrik 16 L", category: "Peralatan Pertanian", price: 485000, unit: "unit", stock: 22, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2034", sku: "ALT-04", name: "Pompa Air Irigasi 1 PK", category: "Peralatan Pertanian", price: 1250000, unit: "unit", stock: 23, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2035", sku: "ALT-05", name: "Arit Baja Tajam", category: "Peralatan Pertanian", price: 58000, unit: "unit", stock: 47, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2036", sku: "ALT-06", name: "Parang Kebun 40 cm", category: "Peralatan Pertanian", price: 85000, unit: "unit", stock: 48, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2037", sku: "ALT-07", name: "Sekop Tanah Baja", category: "Peralatan Pertanian", price: 78000, unit: "unit", stock: 49, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2038", sku: "ALT-08", name: "Garpu Pengolah Tanah", category: "Peralatan Pertanian", price: 72000, unit: "unit", stock: 50, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2039", sku: "ALT-09", name: "Gembor Siram 10 L", category: "Peralatan Pertanian", price: 45000, unit: "unit", stock: 51, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2040", sku: "ALT-10", name: "Mesin Pemotong Rumput", category: "Peralatan Pertanian", price: 875000, unit: "unit", stock: 12, image: "/assets/products/category-alt.svg", active: true },
-  { id: "PRD-2041", sku: "PLK-01", name: "Selang Irigasi 1 inch 50 m", category: "Perlengkapan Pertanian", price: 215000, unit: "roll", stock: 53, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2042", sku: "PLK-02", name: "Mulsa Plastik Hitam Perak 80 cm", category: "Perlengkapan Pertanian", price: 225000, unit: "roll", stock: 54, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2043", sku: "PLK-03", name: "Terpal Plastik 3 x 4 m", category: "Perlengkapan Pertanian", price: 118000, unit: "lembar", stock: 55, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2044", sku: "PLK-04", name: "Tali Rafia 1 kg", category: "Perlengkapan Pertanian", price: 26000, unit: "gulung", stock: 56, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2045", sku: "PLK-05", name: "Polybag Tanaman 20 x 20 cm", category: "Perlengkapan Pertanian", price: 18000, unit: "pak", stock: 57, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2046", sku: "PLK-06", name: "Tray Semai 105 Lubang", category: "Perlengkapan Pertanian", price: 22000, unit: "pcs", stock: 58, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2047", sku: "PLK-07", name: "Jaring Pelindung Tanaman 2 x 10 m", category: "Perlengkapan Pertanian", price: 98000, unit: "roll", stock: 59, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2048", sku: "PLK-08", name: "Gunting Pangkas Tanaman", category: "Perlengkapan Pertanian", price: 42000, unit: "unit", stock: 60, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2049", sku: "PLK-09", name: "Pot Plastik Tanaman 30 cm", category: "Perlengkapan Pertanian", price: 15000, unit: "pcs", stock: 61, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2050", sku: "PLK-10", name: "Ajir Bambu Tanaman 1 m", category: "Perlengkapan Pertanian", price: 12000, unit: "ikat", stock: 62, image: "/assets/products/category-plk.svg", active: true },
-  { id: "PRD-2051", sku: "IKN-01", name: "Pelet Ikan Lele Protein 30% 1 kg", category: "Produk Perikanan", price: 14500, unit: "pak", stock: 63, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2052", sku: "IKN-02", name: "Pelet Ikan Nila 1 kg", category: "Produk Perikanan", price: 13500, unit: "pak", stock: 64, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2053", sku: "IKN-03", name: "Pakan Ikan Gurame 1 kg", category: "Produk Perikanan", price: 16000, unit: "pak", stock: 65, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2054", sku: "IKN-04", name: "Pakan Ikan Mas 1 kg", category: "Produk Perikanan", price: 14000, unit: "pak", stock: 66, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2055", sku: "IKN-05", name: "Pelet Apung Ikan 5 kg", category: "Produk Perikanan", price: 72000, unit: "karung", stock: 67, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2056", sku: "IKN-06", name: "Pelet Tenggelam Ikan 5 kg", category: "Produk Perikanan", price: 65000, unit: "karung", stock: 68, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2057", sku: "IKN-07", name: "Pakan Benih Ikan Starter 500 g", category: "Produk Perikanan", price: 18000, unit: "pak", stock: 69, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2058", sku: "IKN-08", name: "Probiotik Kolam Ikan 1 L", category: "Produk Perikanan", price: 48000, unit: "botol", stock: 70, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2059", sku: "IKN-09", name: "Vitamin Ikan 100 ml", category: "Produk Perikanan", price: 26000, unit: "botol", stock: 71, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2060", sku: "IKN-10", name: "Kapur Dolomit Kolam 5 kg", category: "Produk Perikanan", price: 25000, unit: "pak", stock: 72, image: "/assets/products/category-ikn.svg", active: true },
-  { id: "PRD-2061", sku: "TRN-01", name: "Pur Ayam Pedaging Starter 50 kg", category: "Produk Peternakan", price: 425000, unit: "karung", stock: 16, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2062", sku: "TRN-02", name: "Pur Ayam Pedaging Finisher 50 kg", category: "Produk Peternakan", price: 410000, unit: "karung", stock: 17, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2063", sku: "TRN-03", name: "Pur Ayam Petelur 50 kg", category: "Produk Peternakan", price: 395000, unit: "karung", stock: 18, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2064", sku: "TRN-04", name: "Pur Bebek Petelur 50 kg", category: "Produk Peternakan", price: 385000, unit: "karung", stock: 19, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2065", sku: "TRN-05", name: "Pakan Konsentrat Sapi 25 kg", category: "Produk Peternakan", price: 185000, unit: "karung", stock: 77, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2066", sku: "TRN-06", name: "Pakan Kambing Fermentasi 20 kg", category: "Produk Peternakan", price: 68000, unit: "karung", stock: 78, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2067", sku: "TRN-07", name: "Pakan Burung Puyuh 25 kg", category: "Produk Peternakan", price: 195000, unit: "karung", stock: 79, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2068", sku: "TRN-08", name: "Dedak Halus 25 kg", category: "Produk Peternakan", price: 95000, unit: "karung", stock: 80, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2069", sku: "TRN-09", name: "Jagung Giling Pakan Ternak 25 kg", category: "Produk Peternakan", price: 135000, unit: "karung", stock: 81, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2070", sku: "TRN-10", name: "Mineral Blok Ternak 2 kg", category: "Produk Peternakan", price: 32000, unit: "pcs", stock: 82, image: "/assets/products/category-trn.svg", active: true },
-  { id: "PRD-2071", sku: "PET-01", name: "Makanan Kucing Adult Tuna 1 kg", category: "Produk Hewan Peliharaan", price: 38000, unit: "pak", stock: 83, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2072", sku: "PET-02", name: "Makanan Kucing Kitten 1 kg", category: "Produk Hewan Peliharaan", price: 42000, unit: "pak", stock: 84, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2073", sku: "PET-03", name: "Makanan Kucing Adult Chicken 1 kg", category: "Produk Hewan Peliharaan", price: 39000, unit: "pak", stock: 85, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2074", sku: "PET-04", name: "Makanan Anjing Adult 1 kg", category: "Produk Hewan Peliharaan", price: 45000, unit: "pak", stock: 25, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2075", sku: "PET-05", name: "Makanan Anjing Puppy 1 kg", category: "Produk Hewan Peliharaan", price: 48000, unit: "pak", stock: 26, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2076", sku: "PET-06", name: "Pasir Kucing Bentonite 5 L", category: "Produk Hewan Peliharaan", price: 32000, unit: "pak", stock: 27, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2077", sku: "PET-07", name: "Pasir Kucing Wangi 10 L", category: "Produk Hewan Peliharaan", price: 58000, unit: "pak", stock: 28, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2078", sku: "PET-08", name: "Snack Kucing Tuna 60 g", category: "Produk Hewan Peliharaan", price: 18000, unit: "pak", stock: 29, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2079", sku: "PET-09", name: "Shampoo Kucing 250 ml", category: "Produk Hewan Peliharaan", price: 28000, unit: "botol", stock: 30, image: "/assets/products/category-pet.svg", active: true },
-  { id: "PRD-2080", sku: "PET-10", name: "Vitamin Kucing 30 tablet", category: "Produk Hewan Peliharaan", price: 35000, unit: "botol", stock: 31, image: "/assets/products/category-pet.svg", active: true },
-  /* DUMMY-CATALOG:END */];
+  /* Katalog awal kosong; data produk diisi pemilik toko. */];
 
 function publicCustomer(row) {
   if (!row) return null;
@@ -1872,43 +1791,18 @@ export class AuthStore extends DurableObject {
     if (row) {
       try {
         const parsed = JSON.parse(row.data);
-        const stored = (Array.isArray(parsed) ? parsed : []).map((product) => ({
-          ...product,
-          ...normalizeWeatherProductFields(product, product),
+        const products = (Array.isArray(parsed) ? parsed : []).map((product) => ({
+          ...product, ...normalizeWeatherProductFields(product, product),
         }));
-        // Migrasi katalog dummy lama (14 item) ke katalog baru (100 item).
-        // Editan staf pada produk lama dipertahankan lewat overlay per id;
-        // produk di luar katalog baru dibuang.
-        if (stored.length < SEED_CATALOG.length) {
-          const byId = new Map(stored.map((p) => [String(p.id), p]));
-          const now = Date.now();
-          const products = SEED_CATALOG.map((p) => ({
-            ...p,
-            ...(byId.get(String(p.id)) || {}),
-            image: p.image,
-            weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
-          }));
-          this.ctx.storage.sql.exec(
-            "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
-            JSON.stringify(products),
-            now,
-          );
-          return { products, updatedAt: now };
-        }
-        return { products: stored, updatedAt: row.updated_at };
+        return { products, updatedAt: row.updated_at };
       } catch {
-        /* data rusak -> seed ulang */
+        return { products: [], updatedAt: row.updated_at };
       }
     }
-    const now = Date.now();
-    const products = SEED_CATALOG.map((p) => ({
-      ...p,
-      weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
-    }));
+    const now = Date.now(), products = [];
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
-      JSON.stringify(products),
-      now,
+      JSON.stringify(products), now,
     );
     return { products, updatedAt: now };
   }
