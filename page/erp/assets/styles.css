@@ -1177,3 +1177,10 @@ body.tm-shell #filter-bar #export-csv-btn {
 .weather-hero .weather-eyebrow{color:#f1f7ff}.weather-hero .weather-description{color:#fff}.weather-hero .weather-meta{color:#fff}.weather-hero .weather-source{color:#e5eef8}.weather-hero .weather-range{color:#fff}
 .weather-hero .weather-period-badge{background:rgba(3,16,32,.76);border-color:rgba(255,255,255,.68);backdrop-filter:none}
 .weather-hero .weather-period-badge span,.weather-hero .weather-period-badge strong{color:#fff}
+
+
+/* Responsive viewport guard for ERP */
+html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+body.tm-shell, body.tm-shell .tm-content, body.tm-shell main { min-width: 0; max-width: 100%; }
+body.tm-shell img, body.tm-shell canvas, body.tm-shell svg { max-width: 100%; }
+body.tm-shell .table-wrap { max-width: 100%; overflow-x: auto; }
