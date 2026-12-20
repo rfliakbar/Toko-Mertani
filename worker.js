@@ -1414,41 +1414,6 @@ export class AuthStore extends DurableObject {
     );
   }
 
-  // TEMPORER: dipakai sekali untuk mengosongkan data transaksi + katalog, lalu dicabut.
-  async wipeTransactionalData() {
-    const tables = [
-      "order_prep_items",
-      "order_notifications",
-      "order_timeline",
-      "order_reviews",
-      "purchase_receipt_attachments",
-      "purchase_receipt_items",
-      "purchase_receipts",
-      "shipping_quotes",
-      "shipping_checks",
-      "support_ticket_messages",
-      "support_tickets",
-      "pos_sales",
-      "shop_orders",
-      "customer_password_attempts",
-      "customers",
-      "analytics_events",
-      "web_sessions",
-      "web_visitors",
-      "weather_snapshots",
-      "safety_stock_adjustments",
-      "activity_log",
-      "catalog",
-    ];
-    const counts = {};
-    for (const table of tables) {
-      const rows = this.ctx.storage.sql.exec(`SELECT COUNT(*) AS n FROM ${table}`).toArray();
-      counts[table] = Number(rows[0]?.n || 0);
-      this.ctx.storage.sql.exec(`DELETE FROM ${table}`);
-    }
-    return counts;
-  }
-
   async listActivity(limit = 20) {
     return this.ctx.storage.sql
       .exec(
@@ -5721,14 +5686,6 @@ async function handleApi(request, env, url) {
       await store.log(user, "EMPLOYEE_DELETE", id);
       return json({ ok: true });
     }
-  }
-
-  // TEMPORER: endpoint wipe sekali pakai (owner), dicabut setelah dijalankan.
-  if (path === "/api/admin/wipe-data" && method === "POST") {
-    const { response } = await requireRole(request, env, ["owner"]);
-    if (response) return response;
-    const counts = await store.wipeTransactionalData();
-    return json({ ok: true, counts });
   }
 
   if (path === "/api/activity" && method === "GET") {
