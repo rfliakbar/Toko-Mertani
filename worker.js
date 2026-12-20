@@ -4749,7 +4749,7 @@ async function handleApi(request, env, url) {
     return json(
       { user, redirect: ROLE_LANDING[user.role] },
       200,
-      { "Set-Cookie": sessionCookie(token, url) },
+      { "Set-Cookie": sessionCookie(token, url, 15 * 60, STAFF_COOKIE_NAME) },
     );
   }
 
