@@ -562,7 +562,7 @@
     if (payload.clientId && d.sales.some((s) => s.clientId === payload.clientId)) return;
     const ts = payload.timestamp ? new Date(payload.timestamp) : new Date();
     const items = (payload.items || []).map((i) => {
-      const prod = d.products.find((p) => p.sku === i.sku) || {};
+      const prod = d.products.find((p) => p.sku === i.sku || p.serverId === i.id || p.id === i.id) || {};
       return {
         sku: i.sku,
         name: i.name || prod.name || i.sku,
@@ -610,6 +610,62 @@
     return sale;
   }
 
+  async function syncServerCatalog() {
+    const response = await fetch('/api/catalog', {
+      credentials: 'same-origin', cache: 'no-store'
+    });
+    if (!response.ok) throw new Error('Gagal mengambil katalog server (' + response.status + ').');
+    const payload = await response.json();
+    const products = Array.isArray(payload.products) ? payload.products : [];
+    const db = get();
+    const bySku = new Map(db.products.map((p) => [String(p.sku || p.id), p]));
+    const byId = new Map(db.products.map((p) => [String(p.serverId || p.id), p]));
+    let added = 0, updated = 0;
+    products.forEach((source) => {
+      if (!source || source.active === false || !(source.sku || source.id) || !source.name) return;
+      const sku = String(source.sku || source.id);
+      const local = bySku.get(sku) || byId.get(String(source.id));
+      const mapped = {
+        id: local ? local.id : 'PRD-SERVER-' + String(source.id),
+        serverId: String(source.id),
+        sku,
+        name: source.name,
+        category: source.category || 'Lainnya',
+        price: Number(source.price) || 0,
+        cost: local ? Number(local.cost) || 0 : 0,
+        unit: source.unit || 'unit',
+        image: source.image || '',
+        warehouseStock: Math.max(0, Number(source.stock) || 0),
+        shelfCurrent: local ? Math.max(0, Number(local.shelfCurrent) || 0) : 0,
+        shelfMin: local ? Number(local.shelfMin) || 3 : 3,
+        shelfMax: local ? Number(local.shelfMax) || 10 : 10,
+        active: source.active !== false,
+        source: 'server'
+      };
+      if (local) {
+        Object.assign(local, mapped, { id: local.id });
+        updated += 1;
+      } else {
+        db.products.push(mapped);
+        bySku.set(sku, mapped);
+        byId.set(String(source.id), mapped);
+        added += 1;
+      }
+    });
+    const syncAt = new Date().toISOString();
+    db.settings.lastCatalogSync = syncAt;
+    db.settings.lastGudangSync = syncAt;
+    db.settings.lastSyncAt = syncAt;
+    if (added || updated) {
+      log('Gudang', added + ' produk baru dan ' + updated + ' produk diperbarui dari katalog server.');
+      save();
+      dispatchUpdate('catalog');
+    } else {
+      save();
+    }
+    return { total: products.length, added, updated, updatedAt: payload.updatedAt || null };
+  }
+
   async function syncServerSales() {
     const response = await fetch('/api/transactions?limit=100&page=1', {
       credentials: 'same-origin', cache: 'no-store'
@@ -637,8 +693,8 @@
         name: item.name || item.productName || item.sku || 'Produk',
         category: item.category || 'Lainnya',
         qty: Number(item.qty) || 0,
-        price: Number(item.price) || 0,
-        cost: Number(item.cost) || 0
+        price: Number(item.price) || Number((d.products.find((p) => p.sku === String(item.sku || item.id || '') || p.serverId === String(item.id || '')) || {}).price) || 0,
+        cost: Number(item.cost) || Number((d.products.find((p) => p.sku === String(item.sku || item.id || '') || p.serverId === String(item.id || '')) || {}).cost) || 0
       })).filter((item) => item.qty > 0);
       if (!items.length) return;
       const subtotal = Number(tx.subtotal) || items.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -782,7 +838,7 @@
     salesIn, expensesIn, purchasesIn, stockMovesIn,
     summarize, series, topProducts, categoryMix, paymentMix,
     stockStatus, monthlyFinancials,
-    recordExternalSale, syncServerSales, recordStockAdjust, upsertProduct, connectRealtime,
+    recordExternalSale, syncServerCatalog, syncServerSales, recordStockAdjust, upsertProduct, connectRealtime,
     syncExternalSources,
     exportSnapshot,
     rupiah, rupiahShort, num, dateKey, monthKey,
