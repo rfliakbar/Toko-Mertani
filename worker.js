@@ -5108,9 +5108,9 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/orders" && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
-    const all = user.role !== "customer";
+    const all = user.role === "owner" || user.role === "cashier";
     return json({ orders: await store.listOrders(user, all) });
   }
 
