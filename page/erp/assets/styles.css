@@ -819,6 +819,60 @@ body.tm-shell .chip.active:active:not(:disabled) {
   body.tm-shell > header[class*="lg:hidden"] [class*="text-agri-300"] { color: #a8bfd1 !important; }
 }
 
+/* Palet konten ERP: dominan putih + hijau muda; aksen #0D6457/#1364A7/#B6E6FA. */
+::-webkit-scrollbar-thumb { background: #b5d99a; }
+::-webkit-scrollbar-thumb:hover { background: #0d6457; }
+body.tm-shell .tm-content { background: #f3f8ec !important; }
+body.tm-shell .tm-content h1,
+body.tm-shell .tm-content h2,
+body.tm-shell .tm-content h3 { color: #0d6457 !important; }
+body.tm-shell .tm-topbar h1,
+body.tm-shell .tm-topbar h2 { color: #022e4d !important; }
+body.tm-shell .tm-content .card {
+  border-color: #dce8cf !important;
+  box-shadow: 0 12px 32px -12px rgb(13 100 87 / 0.10), 0 4px 14px rgb(13 100 87 / 0.05) !important;
+}
+body.tm-shell .tm-content [class*="text-agri-600"],
+body.tm-shell .tm-content [class*="text-agri-700"],
+body.tm-shell .tm-topbar [class*="text-agri-600"],
+body.tm-shell .tm-topbar [class*="text-agri-700"] { color: #0d6457 !important; }
+body.tm-shell .tm-content :focus-visible { outline-color: #0d6457; }
+body.tm-shell .dash-hero { border-color: #cfe0b8; background: #eef4e0; }
+body.tm-shell .dash-stat { background: #ffffff; border-color: #d9e8c8; }
+body.tm-shell .dash-stat-value { color: #0d6457; }
+body.tm-shell .filter-toggle { border-color: #bcd9c9; color: #0d6457; }
+body.tm-shell .filter-toggle:hover { background: #eef4e0; }
+body.tm-shell .drill-card:hover,
+body.tm-shell .drill-card:focus-visible { border-color: #0d6457; }
+body.tm-shell table.data th { background: #f3f8ec; }
+body.tm-shell table.data tbody tr:hover { background: #eef4e0; }
+body.tm-shell .ai-prose h2,
+body.tm-shell .ai-prose h3 { color: #0d6457; }
+body.tm-shell .specific-date-wrap:focus-within { border-color: #0d6457; box-shadow: 0 0 0 2px rgb(13 100 87 / 0.2); }
+body.tm-shell #view-pengaturan {
+  --settings-green: #0d6457;
+  --settings-green-dark: #0a5246;
+  --settings-green-soft: #eef4e0;
+  --settings-line: #dce8cf;
+}
+#period-status p {
+  display: inline-flex;
+  background: rgb(182 230 250 / 0.35);
+  border: 1px solid #9fd3f5;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+}
+
+/* Layout mobile: canvas lebih pendek, target sentuh chip/select 44px. */
+@media (max-width: 767px) {
+  .tm-content div[class*="h-[300px]"] { height: 225px; }
+  .tm-content div[class*="h-[280px]"] { height: 210px; }
+  .tm-content div[class*="h-[220px]"] { height: 180px; }
+  .tm-content div[class*="h-[190px]"] { height: 165px; }
+  body.tm-shell .tm-topbar .chip { min-height: 44px; }
+  body.tm-shell .tm-topbar #granularity { min-height: 44px; }
+}
+
 
 /* Dashboard period toolbar: one horizontal control row and a separate export row. */
 body.tm-shell #header-actions{display:flex;flex-direction:column;align-items:stretch;gap:.5rem;width:100%;min-width:0}

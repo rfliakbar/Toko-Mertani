@@ -42,7 +42,7 @@
     return n;
   };
 
-  const PALETTE = ['#009345', '#056FB5', '#42b878', '#9ad9b4', '#007f3d', '#00572b', '#d7e9dd', '#72a98a'];
+  const PALETTE = ['#0D6457', '#1364A7', '#9BBA4F', '#B6E6FA', '#0a5246', '#022E4D', '#dcebc9', '#5da85f'];
   const STATUS_MAP = {
     critical: { label: 'Kritis', cls: 'bg-rose-50 text-rose-700 border border-rose-200' },
     warning: { label: 'Menipis', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
@@ -233,7 +233,7 @@
     plugins: {
       legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: 'Inter', size: 11 } } },
       tooltip: {
-        backgroundColor: '#003f1f',
+        backgroundColor: '#022E4D',
         padding: 10,
         titleFont: { family: 'Inter', size: 11 },
         bodyFont: { family: 'Inter', size: 11 },
@@ -245,7 +245,7 @@
     scales: {
       x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, maxRotation: 0, autoSkip: true } },
       y: {
-        grid: { color: '#eef2f0' },
+        grid: { color: '#e9f1e2' },
         ticks: {
           font: { family: 'Inter', size: 10 },
           callback: (v) => (currency ? short(v) : v)
@@ -383,10 +383,10 @@
     $('kpi-inventory').textContent = short(invValue);
     $('kpi-inventory-sub').textContent = `${stock.length} SKU aktif · ${stock.filter((s) => s.status === 'critical').length} kritis`;
 
-    spark('spark-revenue', srs.map((x) => x.revenue), '#009345');
-    spark('spark-tx', srs.map((x) => x.tx), '#056FB5');
-    spark('spark-net', srs.map((x) => x.gross), '#059669');
-    spark('spark-stock', srs.map((x) => x.hpp), '#d97706');
+    spark('spark-revenue', srs.map((x) => x.revenue), '#0D6457');
+    spark('spark-tx', srs.map((x) => x.tx), '#1364A7');
+    spark('spark-net', srs.map((x) => x.gross), '#7a9a3d');
+    spark('spark-stock', srs.map((x) => x.hpp), '#855B49');
 
     const dashTx = $('dash-tx-count');
     if (dashTx) dashTx.textContent = D.num(sum.transactions);
@@ -435,10 +435,10 @@
         datasets: [
           {
             type: 'line', label: 'Laba Kotor', data: srs.map((x) => x.gross),
-            borderColor: '#009345', backgroundColor: '#009345', borderWidth: 2.5,
+            borderColor: '#0D6457', backgroundColor: '#0D6457', borderWidth: 2.5,
             pointRadius: 0, tension: 0.35, fill: false, yAxisID: 'y1'
           },
-          { type: 'bar', label: 'Omzet', data: srs.map((x) => x.revenue), backgroundColor: '#c4e8d1', hoverBackgroundColor: '#9fdab5', borderRadius: 4, barPercentage: 0.7 }
+          { type: 'bar', label: 'Omzet', data: srs.map((x) => x.revenue), backgroundColor: '#d9e8c4', hoverBackgroundColor: '#9BBA4F', borderRadius: 4, barPercentage: 0.7 }
         ]
       },
       options: {
@@ -449,7 +449,7 @@
         }),
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } },
-          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
+          y: { grid: { color: '#e9f1e2' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
           y1: { position: 'right', grid: { display: false }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } }
         }
       }
@@ -473,7 +473,7 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#003f1f',
+            backgroundColor: '#022E4D',
             callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
           }
         }
@@ -497,14 +497,14 @@
         labels: tops.map((t) => t.name.length > 26 ? t.name.slice(0, 26) + '…' : t.name),
         datasets: [{
           label: 'Omzet', data: tops.map((t) => t.revenue),
-          backgroundColor: '#009345', borderRadius: 5, barPercentage: 0.72
+          backgroundColor: '#0D6457', borderRadius: 5, barPercentage: 0.72
         }]
       },
       options: interactiveChart({
         ...baseOpts(), indexAxis: 'y',
         plugins: { ...baseOpts().plugins, legend: { display: false } },
         scales: {
-          x: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
+          x: { grid: { color: '#e9f1e2' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
           y: { grid: { display: false }, ticks: { font: { size: 10 } } }
         }
       }, (index) => { const product = tops[index]; if (product) drillTo('product', product.sku, product.name, 'penjualan', state.range); })
@@ -523,9 +523,9 @@
         responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, font: { size: 10 } } },
-          tooltip: { backgroundColor: '#003f1f', callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed.r) } }
+          tooltip: { backgroundColor: '#022E4D', callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed.r) } }
         },
-        scales: { r: { ticks: { display: false }, grid: { color: '#eef2f0' } } }
+        scales: { r: { ticks: { display: false }, grid: { color: '#e9f1e2' } } }
       }, (index) => { const category = cats[index]; if (category) drillTo('category', category.category, category.category, 'penjualan', state.range); })
     });
   }
@@ -558,7 +558,7 @@
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, font: { family: 'Inter', size: 10 } } },
           tooltip: {
-            backgroundColor: '#003f1f',
+            backgroundColor: '#022E4D',
             callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
           }
         }
@@ -567,7 +567,7 @@
   }
 
   /* ---------------- Diagram Sankey aliran operasional ---------------- */
-  const SANKEY_COLORS = ['#009345', '#056FB5', '#42b878', '#d97706', '#72a98a', '#9ad9b4'];
+  const SANKEY_COLORS = ['#0D6457', '#1364A7', '#9BBA4F', '#855B49', '#4da653', '#B6E6FA'];
 
   function renderSankey(sum, stock, sales) {
     const host = $('sankey-chart');
@@ -600,13 +600,13 @@
     if (!sources.length && revenue > 0) sources = [{ label: 'Penjualan', value: revenue, color: SANKEY_COLORS[0] }];
 
     const inventory = (stock || []).reduce((acc, product) => acc + (Number(product.inventoryValue) || 0), 0);
-    if (inventory > 0) sources.push({ label: 'Nilai inventori', value: inventory, color: '#007f3d' });
+    if (inventory > 0) sources.push({ label: 'Nilai inventori', value: inventory, color: '#0D6457' });
 
     let total = sources.reduce((acc, row) => acc + row.value, 0);
     let sinks = [
-      { label: 'HPP / Modal', value: Math.max(0, Number(sum.hpp) || 0), color: '#056FB5' },
-      { label: 'Biaya operasional', value: Math.max(0, (Number(sum.fees) || 0) + (Number(sum.opex) || 0)), color: '#d97706' },
-      { label: 'Laba bersih', value: Math.max(0, Number(sum.net) || 0), color: '#009345' }
+      { label: 'HPP / Modal', value: Math.max(0, Number(sum.hpp) || 0), color: '#1364A7' },
+      { label: 'Biaya operasional', value: Math.max(0, (Number(sum.fees) || 0) + (Number(sum.opex) || 0)), color: '#855B49' },
+      { label: 'Laba bersih', value: Math.max(0, Number(sum.net) || 0), color: '#0D6457' }
     ].filter((row) => row.value > 0);
 
     // Fallback realistis ketika periode belum punya transaksi maupun stok.
@@ -615,12 +615,12 @@
         { label: 'Hasil tani', value: 46000000, color: SANKEY_COLORS[0] },
         { label: 'Pupuk', value: 28000000, color: SANKEY_COLORS[1] },
         { label: 'Benih', value: 16000000, color: SANKEY_COLORS[2] },
-        { label: 'Nilai inventori', value: 38000000, color: '#007f3d' }
+        { label: 'Nilai inventori', value: 38000000, color: '#0D6457' }
       ];
       sinks = [
-        { label: 'HPP / Modal', value: 48000000, color: '#056FB5' },
-        { label: 'Biaya operasional', value: 12000000, color: '#d97706' },
-        { label: 'Laba bersih', value: 30000000, color: '#009345' }
+        { label: 'HPP / Modal', value: 48000000, color: '#1364A7' },
+        { label: 'Biaya operasional', value: 12000000, color: '#855B49' },
+        { label: 'Laba bersih', value: 30000000, color: '#0D6457' }
       ];
       total = sources.reduce((acc, row) => acc + row.value, 0);
     }
@@ -693,7 +693,7 @@
       const showValue = node.height >= 24;
       const labelY = showValue ? cy - 5 : cy;
       return `<text x="${round(x)}" y="${round(labelY)}" text-anchor="${anchor}" dominant-baseline="middle" ` +
-        `font-size="12" font-weight="700" fill="#0f172a">${esc(node.label)}</text>` +
+        `font-size="12" font-weight="700" fill="#022E4D">${esc(node.label)}</text>` +
         (showValue
           ? `<text x="${round(x)}" y="${round(cy + 11)}" text-anchor="${anchor}" dominant-baseline="middle" ` +
             `font-size="10.5" fill="#64748b">${esc(short(node.value))}</text>`
@@ -702,11 +702,11 @@
 
     const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram Sankey aliran operasional total ${esc(short(total))}">` +
       links.join('') +
-      `<rect x="${midX}" y="${round(midY)}" width="${nodeW}" height="${round(midHeight)}" rx="3" fill="#007f3d">` +
+      `<rect x="${midX}" y="${round(midY)}" width="${nodeW}" height="${round(midHeight)}" rx="3" fill="#0D6457">` +
       `<title>Total aliran: ${esc(short(total))}</title></rect>` +
       left.map(nodeRect).join('') + right.map(nodeRect).join('') +
       `<text x="${midX + nodeW / 2}" y="${round(midY - 12)}" text-anchor="middle" font-size="11" font-weight="700" ` +
-      `fill="#007f3d">Total aliran ${esc(short(total))}</text>` +
+      `fill="#0D6457">Total aliran ${esc(short(total))}</text>` +
       left.map((node) => label(node, 'end', leftX - 10)).join('') +
       right.map((node) => label(node, 'start', rightX + nodeW + 10)).join('') +
       `</svg>`;
@@ -763,13 +763,13 @@
         labels: srs.map((x) => x.label),
         datasets: [
           {
-            label: 'Omzet', data: srs.map((x) => x.revenue), borderColor: '#009345',
+            label: 'Omzet', data: srs.map((x) => x.revenue), borderColor: '#0D6457',
             backgroundColor: (ctx) => {
               const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 280);
-              g.addColorStop(0, '#00934533'); g.addColorStop(1, '#00934500');
+              g.addColorStop(0, '#0D645733'); g.addColorStop(1, '#0D645700');
               return g;
             },
-            borderWidth: 2.5, fill: true, tension: 0.35, pointRadius: srs.length > 40 ? 0 : 2.5, pointBackgroundColor: '#009345'
+            borderWidth: 2.5, fill: true, tension: 0.35, pointRadius: srs.length > 40 ? 0 : 2.5, pointBackgroundColor: '#0D6457'
           },
           { label: 'Jumlah Transaksi', data: srs.map((x) => x.tx), borderColor: '#94a3b8', borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, yAxisID: 'y1', tension: 0.3 }
         ]
@@ -778,7 +778,7 @@
         ...baseOpts(),
         scales: {
           x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 10 } } },
-          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
+          y: { grid: { color: '#e9f1e2' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
           y1: { position: 'right', grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, callback: (v) => v } }
         }
       }, (index) => { const point = srs[index]; if (point) drillTo('date', point.key, point.label, 'penjualan', bucketRange(point.key, range.gran)); })
@@ -1034,8 +1034,8 @@
       data: {
         labels: flow.map((f) => f.label),
         datasets: [
-          { label: 'Barang Masuk', data: flow.map((f) => f.masuk), backgroundColor: '#9fdab5', borderRadius: 4, barPercentage: 0.7 },
-          { label: 'Terjual / Keluar', data: flow.map((f) => f.keluar), backgroundColor: '#009345', borderRadius: 4, barPercentage: 0.7 }
+          { label: 'Barang Masuk', data: flow.map((f) => f.masuk), backgroundColor: '#9BBA4F', borderRadius: 4, barPercentage: 0.7 },
+          { label: 'Terjual / Keluar', data: flow.map((f) => f.keluar), backgroundColor: '#0D6457', borderRadius: 4, barPercentage: 0.7 }
         ]
       },
       options: interactiveChart(baseOpts(false), (index) => {
@@ -1140,9 +1140,9 @@
       data: {
         labels: months.map((m) => m.label),
         datasets: [
-          { label: 'Pendapatan', data: months.map((m) => m.revenue), backgroundColor: '#c4e8d1', borderRadius: 4, barPercentage: 0.75 },
-          { label: 'Laba Kotor', data: months.map((m) => m.gross), backgroundColor: '#5fc684', borderRadius: 4, barPercentage: 0.75 },
-          { type: 'line', label: 'Laba Bersih', data: months.map((m) => m.net), borderColor: '#00572b', backgroundColor: '#00572b', borderWidth: 2.5, tension: 0.35, pointRadius: 3, fill: false }
+          { label: 'Pendapatan', data: months.map((m) => m.revenue), backgroundColor: '#d9e8c4', borderRadius: 4, barPercentage: 0.75 },
+          { label: 'Laba Kotor', data: months.map((m) => m.gross), backgroundColor: '#9BBA4F', borderRadius: 4, barPercentage: 0.75 },
+          { type: 'line', label: 'Laba Bersih', data: months.map((m) => m.net), borderColor: '#022E4D', backgroundColor: '#022E4D', borderWidth: 2.5, tension: 0.35, pointRadius: 3, fill: false }
         ]
       },
       options: interactiveChart(baseOpts(), (index) => { const month = months[index]; if (month) drillTo('date', month.key, month.label, 'keuangan', bucketRange(month.key, 'month')); })
