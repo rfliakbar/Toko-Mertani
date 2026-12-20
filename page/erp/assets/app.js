@@ -1758,10 +1758,6 @@
       if (nav) nav.classList.toggle('hidden', res.user.role !== 'owner');
       const analyticsNav = $('nav-analitik-ecommerce');
       if (analyticsNav) analyticsNav.classList.toggle('hidden', res.user.role !== 'owner');
-      $('logoutBtn').onclick = () => {
-        // Worker menghapus sesi/cookie server-side sebelum redirect login.
-        location.replace('/logout');
-      };
     } catch (e) {
       // Hanya sesi yang benar-benar ditolak (401) yang memaksa login ulang.
       // Gangguan jaringan/5xx sementara tidak boleh membuat halaman berputar
@@ -2191,6 +2187,16 @@
     D.connectRealtime();
     bindNav();
     bindControls();
+    // Logout diikat sejak bootstrap, tidak menunggu verifikasi sesi berhasil.
+    const logoutButton = $('logoutBtn');
+    if (logoutButton) {
+      logoutButton.addEventListener('click', (event) => {
+        event.preventDefault();
+        logoutButton.disabled = true;
+        logoutButton.setAttribute('aria-busy', 'true');
+        location.replace('/logout');
+      });
+    }
     await loadSession();
     try {
       await D.syncServerCatalog();
