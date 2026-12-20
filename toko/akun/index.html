@@ -64,6 +64,53 @@
             <div class="info-row" style="margin-top:16px;"><i data-lucide="user-round" width="17" height="17"></i><div><strong>Nama akun</strong><span class="info-value" id="profileName">-</span></div></div>
             <div class="info-row"><i data-lucide="phone" width="17" height="17"></i><div><strong>Nomor telepon</strong><span class="info-value" id="profilePhone">-</span></div></div>
             <div class="info-row"><i data-lucide="mail" width="17" height="17"></i><div><strong>Email</strong><span class="info-value" id="profileEmail">-</span></div></div>
+            <button class="btn btn-ghost btn-sm" type="button" id="editProfileBtn" style="margin-top:14px;"><i data-lucide="pencil" width="14" height="14"></i> Edit Profil</button>
+            <form id="profileForm" class="stack hide" style="margin-top:16px;" autocomplete="on">
+              <label>Nama lengkap<input class="input" id="editName" name="name" required minlength="2" maxlength="100"></label>
+              <label>Email<input class="input" id="editEmail" name="email" type="email" required maxlength="190"></label>
+              <label>Nomor telepon<input class="input" id="editPhone" name="phone" required inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary" type="submit" id="saveProfileBtn">Simpan Profil</button><button class="btn btn-ghost" type="button" id="cancelProfileBtn">Batal</button></div>
+            </form>
+            <p id="profileNotice" class="alert hide" role="status" style="margin-top:12px;"></p>
+          </section>
+
+          <section class="panel panel-pad">
+            <h2 style="margin:0 0 6px;font-size:18px;">Keamanan Akun</h2>
+            <p style="margin:0;color:var(--muted);font-size:13px;">Password tersimpan secara aman dan tidak dapat ditampilkan.</p>
+            <div class="info-row" style="margin-top:14px;"><i data-lucide="lock" width="17" height="17"></i><div><strong>Password</strong><span class="info-value">••••••••••••</span></div><span class="badge badge-green">Terlindungi</span></div>
+            <button class="btn btn-ghost btn-sm" type="button" id="togglePasswordForm" style="margin-top:12px;">Ubah Password</button>
+            <form id="passwordForm" class="stack hide" style="margin-top:16px;" autocomplete="off">
+              <label>Password Lama<div style="display:flex;gap:8px;"><input class="input" id="oldPassword" type="password" required autocomplete="current-password"><button class="btn btn-ghost" type="button" data-toggle-password="oldPassword" aria-label="Tampilkan password lama">Lihat</button></div></label>
+              <label>Password Baru<div style="display:flex;gap:8px;"><input class="input" id="newPassword" type="password" required minlength="8" autocomplete="new-password"><button class="btn btn-ghost" type="button" data-toggle-password="newPassword" aria-label="Tampilkan password baru">Lihat</button></div><small>Minimal 8 karakter, huruf besar, huruf kecil, angka, dan simbol.</small></label>
+              <label>Konfirmasi Password Baru<div style="display:flex;gap:8px;"><input class="input" id="confirmPassword" type="password" required minlength="8" autocomplete="new-password"><button class="btn btn-ghost" type="button" data-toggle-password="confirmPassword" aria-label="Tampilkan konfirmasi password">Lihat</button></div></label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary" type="submit" id="savePasswordBtn">Simpan Password</button><button class="btn btn-ghost" type="button" id="cancelPasswordBtn">Batal</button></div>
+            </form>
+            <p id="passwordNotice" class="alert hide" role="status" style="margin-top:12px;"></p>
+          </section>
+
+          <section class="panel panel-pad" id="supportSection">
+            <h2 style="margin:0 0 6px;font-size:18px;">Bantuan dan Laporan</h2>
+            <p style="margin:0 0 14px;color:var(--muted);font-size:13px;">Laporkan kendala pesanan atau akun kepada tim TOKO MERTANI.</p>
+            <form id="ticketForm" class="stack">
+              <label>Kategori laporan<select class="input" id="ticketCategory" required><option value="">Pilih kategori</option><option>Pesanan belum diterima</option><option>Pesanan terlambat</option><option>Produk tidak sesuai</option><option>Produk rusak atau kurang</option><option>Pembayaran bermasalah</option><option>Status pesanan tidak diperbarui</option><option>Kendala pengembalian atau pembatalan pesanan</option><option>Kendala akun</option><option>Kendala lainnya</option></select></label>
+              <label>Pesanan terkait (opsional)<select class="input" id="ticketOrder"><option value="">Tidak terkait pesanan tertentu</option></select></label>
+              <label>Subjek<input class="input" id="ticketSubject" required minlength="5" maxlength="120" placeholder="Ringkasan kendala"></label>
+              <label>Deskripsi / kronologi<textarea class="input" id="ticketDescription" required minlength="10" maxlength="5000" rows="4" placeholder="Jelaskan kendala yang dialami..."></textarea></label>
+              <label>Lampiran foto (opsional, JPG/PNG/WebP maks. 2 MB)<input class="input" id="ticketAttachment" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <button class="btn btn-primary" type="submit" id="submitTicketBtn">Kirim Laporan</button>
+            </form>
+            <p id="ticketNotice" class="alert hide" role="status" style="margin-top:12px;"></p>
+            <div style="border-top:1px solid var(--line);margin-top:20px;padding-top:16px;">
+              <h3 style="font-size:16px;margin:0 0 12px;">Riwayat Laporan Saya</h3>
+              <div id="ticketList" class="stack"><p class="hint">Memuat laporan...</p></div>
+              <div id="ticketDetail" class="hide" style="margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:12px;">
+                <div id="ticketDetailContent"></div>
+                <form id="ticketReplyForm" class="stack" style="margin-top:12px;">
+                  <label>Balasan<input class="input" id="ticketReply" required maxlength="3000" placeholder="Tulis balasan atau informasi tambahan"></label>
+                  <button class="btn btn-primary btn-sm" type="submit">Kirim Balasan</button>
+                </form>
+              </div>
+            </div>
           </section>
 
           <section class="panel panel-pad" id="ordersSection">
@@ -115,65 +162,6 @@
   </footer>
   <div class="toast-wrap"></div>
 
-  <script>
-  (function () {
-    'use strict';
-    var M = window.Mertani;
-    var orders = [];
-    var label = {
-      baru: 'Baru', diproses: 'Diproses', dikirim: 'Dikirim', selesai: 'Selesai', batal: 'Dibatalkan',
-      belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi', lunas: 'Lunas', gagal: 'Gagal'
-    };
-
-    function badge(text, kind) {
-      return '<span class="badge badge-' + (kind || 'green') + '">' + M.esc(text) + '</span>';
-    }
-
-    function renderOrders() {
-      var q = document.getElementById('orderSearch').value.trim().toLowerCase();
-      var list = orders.filter(function (o) { return !q || String(o.code).toLowerCase().indexOf(q) !== -1; });
-      var wrap = document.getElementById('orderList');
-      if (!list.length) {
-        wrap.innerHTML = '<div class="empty-state">Belum ada pesanan yang cocok.</div>';
-        return;
-      }
-      wrap.innerHTML = list.map(function (o) {
-        var statusClass = o.status === 'batal' ? 'gray' : (o.status === 'selesai' ? 'blue' : 'green');
-        var payClass = o.paymentStatus === 'lunas' ? 'green' : (o.paymentStatus === 'gagal' ? 'gray' : 'amber');
-        var date = new Date(o.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
-        return '<article class="order-card">' +
-          '<div class="order-top"><div><span class="order-code">' + M.esc(o.code) + '</span><br><span class="hint">' + M.esc(date) + '</span></div>' +
-            '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + badge(label[o.status] || o.status, statusClass) + badge(label[o.paymentStatus] || o.paymentStatus, payClass) + '</div>' +
-          '</div>' +
-          '<div class="summary-row" style="margin-top:10px;"><span>Metode pembayaran</span><strong>' + M.esc(o.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat') + '</strong></div>' +
-          '<div class="summary-row"><span>Total</span><strong style="color:var(--green-dark);">' + M.money(o.total) + '</strong></div>' +
-          '<div class="order-items">' + (o.items || []).map(function (i) { return M.esc(i.name) + ' × ' + i.qty; }).join(' · ') + '</div>' +
-        '</article>';
-      }).join('');
-    }
-
-    document.getElementById('orderSearch').addEventListener('input', renderOrders);
-    document.getElementById('logoutBtn').addEventListener('click', async function () {
-      try { await M.api('/api/auth/logout', { method: 'POST' }); } catch (e) { /* abaikan */ }
-      localStorage.removeItem('agrisuite_session_v1');
-      location.replace('/toko/');
-    });
-
-    document.addEventListener('DOMContentLoaded', async function () {
-      M.initShared();
-      try {
-        var user = await M.fetchMe();
-        if (!user) { location.replace('/toko/login/?next=' + encodeURIComponent('/toko/akun/')); return; }
-        document.getElementById('profileName').textContent = user.name || 'Pelanggan';
-        document.getElementById('profileEmail').textContent = user.email || '-';
-        document.getElementById('profilePhone').textContent = user.phone || '-';
-        orders = await M.fetchOrders();
-        renderOrders();
-      } catch (err) {
-        document.getElementById('orderList').innerHTML = '<div class="alert alert-error">Riwayat pesanan belum dapat dimuat.</div>';
-      }
-    });
-  })();
-  </script>
+  <script src="/toko/assets/account.js?v=20261220-1" defer></script>
 </body>
 </html>
