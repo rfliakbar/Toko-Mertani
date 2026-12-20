@@ -1882,16 +1882,28 @@ export class AuthStore extends DurableObject {
         const promoEligible = ["Benih dan Bibit", "Produk Peternakan", "Produk Perikanan", "Produk Hewan Peliharaan"].includes(category.name);
         const isPromo = promoEligible && index < 3;
         const price = isPromo ? Math.round(basePrice * 0.9 / 100) * 100 : basePrice;
+        const imageOptions = DEMO_PRODUCT_IMAGES[category.name] || [category.image];
         demoProducts.push({
           id, sku: "DEMO-SKU-" + String(number).padStart(3, "0"), name, category: category.name,
           price, originalPrice: isPromo ? basePrice : null, discountLabel: isPromo ? "Promo MERTANI" : "",
           isPromo, isDemo: true, unit, stock: 15 + ((number * 7) % 36), weightGrams: unit === "kg" ? 1000 : 500,
-          image: category.image, active: true, rackCategory: category.name, rackMinStock: 3
+          image: imageOptions[index % imageOptions.length], active: true, rackCategory: category.name, rackMinStock: 3
         });
         number += 1;
       }
     }
-    const merged = [...catalog.products, ...demoProducts.filter((p) => !existingIds.has(p.id))];
+    const demoById = new Map(demoProducts.map((product) => [product.id, product]));
+    const merged = [
+      ...catalog.products.map((product) => {
+        const refreshedDemo = demoById.get(String(product.id));
+        // Refresh only the image of previously seeded demo products; preserve
+        // any edits made to their names, prices, stock, and other fields.
+        return refreshedDemo && product.isDemo === true
+          ? { ...product, image: refreshedDemo.image }
+          : product;
+      }),
+      ...demoProducts.filter((product) => !existingIds.has(product.id))
+    ];
     const catalogResult = await this.setCatalog(merged);
     if (!catalogResult.ok) return catalogResult;
     const customers = [
