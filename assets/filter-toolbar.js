@@ -34,6 +34,7 @@
   function setExpanded(bar, expanded) {
     if (!bar || bar.classList.contains('tm-filter-collapsed') === !expanded) return;
     if (expanded) {
+      bar.hidden = false;
       bar.classList.remove('tm-filter-collapsed');
       bar.inert = false;
       bar.removeAttribute('aria-hidden');
@@ -54,6 +55,7 @@
         bar.classList.add('tm-filter-collapsed');
         bar.inert = true;
         bar.setAttribute('aria-hidden', 'true');
+        bar.hidden = true;
         bar.style.height = '0px';
         return;
       }
@@ -146,7 +148,8 @@
 
     bar.addEventListener('transitionend', function (event) {
       if (event.target === bar && event.propertyName === 'height') {
-        if (!bar.classList.contains('tm-filter-collapsed')) bar.style.height = '';
+        if (bar.classList.contains('tm-filter-collapsed')) bar.hidden = true;
+        else bar.style.height = '';
       }
     });
     return bar;
