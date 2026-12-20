@@ -492,7 +492,7 @@
                                 <select id="campaign-kind" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="produk">Produk baru</option><option value="diskon">Diskon / promo</option></select>
                             </label>
                             <label class="text-xs font-bold text-slate-700">Target pelanggan
-                                <select id="campaign-segment" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua pelanggan</option><option value="online">Pelanggan online</option><option value="offline">Pelanggan offline</option></select>
+                                <select id="campaign-segment" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua pelanggan</option><option value="online">Pelanggan online</option><option value="offline">Pelanggan offline</option><option value="points">Pelanggan dengan Point</option></select>
                             </label>
                             <label class="text-xs font-bold text-slate-700">Minat kategori belanja
                                 <select id="campaign-category" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua kategori</option></select>
@@ -848,6 +848,7 @@
                     </div>
                 </div>
 
+                <p id="receipt-points" class="text-center text-[10px] font-bold text-emerald-700 pt-1"></p>
                 <p class="text-center text-[10px] text-slate-500 pt-2">Terima kasih telah berbelanja! Semoga panen melimpah.</p>
             </div>
 
@@ -1461,7 +1462,7 @@
             document.getElementById('crm-name').textContent = cust.name;
             document.getElementById('crm-badge').classList.remove('hidden');
             document.getElementById('crm-badge').textContent = cust.type === 'offline' ? 'Offline' : 'Online';
-            document.getElementById('crm-phone').textContent = `WA: ${cust.phone || '-'} • ${cust.type === 'offline' ? 'Pelanggan offline' : 'Akun toko online'}`;
+            document.getElementById('crm-phone').textContent = `WA: ${cust.phone || '-'} • ${cust.type === 'offline' ? 'Pelanggan offline' : 'Akun toko online'} • Saldo ${Number(cust.points || 0)} poin`;
 
             // Terapkan diskon member otomatis
             document.getElementById('discount-percent-input').value = Number(cust.discount) || 0;
@@ -1695,7 +1696,7 @@
             const subject = document.getElementById('campaign-subject').value.trim();
             const detail = document.getElementById('campaign-message').value.trim();
             if (!subject || !detail) { showToast('Isi nama produk/promo dan detail pesan.', 'warning'); return; }
-            const recipients = crmCustomers.filter(c => c.phone && (segment === 'all' || c.type === segment) && (category === 'all' || (c.interests || []).includes(category)));
+            const recipients = crmCustomers.filter(c => c.phone && (segment === 'all' || c.type === segment || (segment === 'points' && Number(c.points || 0) > 0)) && (category === 'all' || (c.interests || []).includes(category)));
             const lead = kind === 'diskon' ? 'Promo khusus untuk Anda' : 'Info produk baru';
             const list = document.getElementById('campaign-list');
             document.getElementById('campaign-result').textContent = `${recipients.length} pelanggan cocok dengan target.`;
@@ -2089,6 +2090,7 @@
 
             // 2. Buat objek struk transaksi
             const txId = 'INV-' + Date.now().toString().slice(-6);
+            const earnedPoints = selectedCustomer ? Math.floor(summary.grandTotal / 10000) : 0;
             const txTime = new Date().toLocaleString('id-ID');
             const customerName = selectedCustomer ? selectedCustomer.name : 'Pelanggan Umum';
             const customerPhone = selectedCustomer ? selectedCustomer.phone : null;
@@ -2098,6 +2100,9 @@
                 txTime,
                 customerName,
                 customerPhone,
+                customerId: selectedCustomer ? selectedCustomer.id : null,
+                earnedPoints,
+                customerPoints: selectedCustomer ? Number(selectedCustomer.points || 0) + earnedPoints : 0,
                 paymentMethod,
                 items: [...cart],
                 ...summary,
@@ -2140,11 +2145,12 @@
             document.getElementById('receipt-total').textContent = formatRupiah(data.grandTotal);
             document.getElementById('receipt-paid').textContent = formatRupiah(data.paidAmount);
             document.getElementById('receipt-change').textContent = formatRupiah(data.changeAmount);
+            document.getElementById('receipt-points').textContent = data.customerId ? `Poin transaksi: +${Number(data.earnedPoints || 0)} • Saldo: ${Number(data.customerPoints || 0)} poin` : 'Poin tidak diberikan untuk pelanggan umum.';
 
             const waDetail = document.getElementById('whatsapp-status-detail');
             if (data.customerPhone) {
-                const earnedPts = Math.floor(data.grandTotal / 10000);
-                waDetail.innerHTML = `Terkirim ke <strong>${data.customerPhone}</strong>: <em>"Terima kasih ${data.customerName}, transaksi ${data.txId} sebesar ${formatRupiah(data.grandTotal)} berhasil! Anda mendapat +${earnedPts} poin tani."</em>`;
+                const earnedPts = Number(data.earnedPoints || 0);
+                waDetail.innerHTML = `Terkirim ke <strong>${data.customerPhone}</strong>: <em>"Terima kasih ${data.customerName}, transaksi ${data.txId} sebesar ${formatRupiah(data.grandTotal)} berhasil! Anda mendapat +${earnedPts} poin tani. Saldo: ${Number(data.customerPoints || 0)} poin."</em>`;
             } else {
                 waDetail.textContent = 'Pelanggan Umum (tanpa nomor WA terdaftar). Struk fisik siap dicetak.';
             }
