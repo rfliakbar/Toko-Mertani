@@ -341,12 +341,13 @@
     return '<article class="product-card">' +
       '<div class="product-media">' +
         '<img src="' + esc(imageOf(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
+        (product.isPromo === true ? '<span class="category-tag" style="position:absolute;top:10px;left:10px;background:#fff1e8;color:#b54708;z-index:1;">PROMO</span>' : '') +
         (out ? '<div class="out-overlay">STOK HABIS</div>' : '') +
       '</div>' +
       '<div class="product-body">' +
         '<span class="category-tag">' + esc(product.category || 'Lainnya') + '</span>' +
         '<h3>' + esc(product.name) + '</h3>' +
-        '<div class="product-price">' + money(product.price) + '</div>' +
+        '<div class="product-price">' + money(product.price) + (Number(product.originalPrice) > Number(product.price) ? ' <del style="font-size:12px;color:#87928c;font-weight:500;">' + money(product.originalPrice) + '</del>' : '') + '</div>' +
         '<div class="product-unit">per ' + esc(product.unit || 'unit') + '</div>' +
         '<div class="product-foot">' + stockLabel(product) +
           '<button class="btn btn-primary btn-sm" type="button" data-add="' + esc(product.id) + '"' + (out ? ' disabled' : '') + '>' +
@@ -399,7 +400,8 @@
     function renderFeatured() {
       var grid = el(cfg.featuredGrid || 'featuredGrid');
       if (!grid) return;
-      var list = activeProducts().slice(0, Number(cfg.featuredCount) || 4);
+      var featuredProducts = activeProducts().filter(function (p) { return !cfg.promoOnly || p.isPromo === true; });
+      var list = featuredProducts.slice(0, Number(cfg.featuredCount) || 4);
       grid.innerHTML = list.length
         ? list.map(productCard).join('')
         : '<div class="empty-state">Produk unggulan belum tersedia.</div>';
@@ -462,6 +464,7 @@
     function filtered() {
       var q = state.q.trim().toLowerCase();
       var list = activeProducts().filter(function (p) {
+        if (cfg.promoOnly && p.isPromo !== true) return false;
         if (state.category !== 'Semua' && normalizeCategory(p.category || 'Lainnya') !== normalizeCategory(state.category)) return false;
         return !q || String(p.name).toLowerCase().indexOf(q) !== -1;
       });
