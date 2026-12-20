@@ -1157,3 +1157,20 @@ body.tm-shell #preset-group.period-segmented > [data-preset] {
     white-space: normal !important;
   }
 }
+
+
+/* Mobile scroll-collapse tuning: fewer layout-triggering transitions and
+   a short, intent-based scroll threshold to prevent toolbar jitter. */
+@media (max-width: 767px) {
+  body.tm-shell .tm-filter-ready {
+    transition:
+      height 150ms cubic-bezier(.2,.7,.2,1),
+      opacity 120ms ease,
+      transform 120ms ease !important;
+    will-change: opacity, transform;
+  }
+
+  body.tm-shell .tm-filter-ready.tm-filter-collapsed {
+    transform: translateY(-4px);
+  }
+}
