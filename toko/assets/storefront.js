@@ -59,24 +59,24 @@
   }
 
   function fetchOrders() {
-    return api('/api/orders', { method: 'GET' }).then(function (d) {
+    return api('/api/customer/orders', { method: 'GET' }).then(function (d) {
       return Array.isArray(d.orders) ? d.orders : [];
     });
   }
 
   function fetchOrderDetail(id) {
-    return api('/api/orders/' + encodeURIComponent(id), { method: 'GET' });
+    return api('/api/customer/orders/' + encodeURIComponent(id), { method: 'GET' });
   }
 
   function orderAction(id, action, payload) {
-    return api('/api/orders/' + encodeURIComponent(id) + '/action', {
+    return api('/api/customer/orders/' + encodeURIComponent(id) + '/action', {
       method: 'PATCH',
       body: Object.assign({ action: action }, payload || {})
     });
   }
 
   function createReview(id, payload) {
-    return api('/api/orders/' + encodeURIComponent(id) + '/reviews', {
+    return api('/api/customer/orders/' + encodeURIComponent(id) + '/reviews', {
       method: 'POST', body: payload
     });
   }
@@ -103,7 +103,7 @@
   function uploadPaymentProof(orderId, file) {
     var form = new FormData();
     form.append('file', file);
-    return fetch('/api/orders/' + encodeURIComponent(orderId) + '/payment-proof', {
+    return fetch('/api/customer/orders/' + encodeURIComponent(orderId) + '/payment-proof', {
       method: 'POST',
       credentials: 'same-origin',
       body: form
