@@ -149,6 +149,50 @@
   gap: 8px;
 }
 
+.tm-tour-nav-group button,
+.tm-tour-nav > .tm-tour-link {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #d9dcd2;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #163300;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.tm-tour-nav-group button:hover,
+.tm-tour-nav > .tm-tour-link:hover {
+  background: #f2f6ee;
+  border-color: #b8c99f;
+}
+
+.tm-tour-nav-group button:focus-visible,
+.tm-tour-nav > .tm-tour-link:focus-visible {
+  outline: 3px solid rgba(159, 232, 112, 0.65);
+  outline-offset: 2px;
+}
+
+.tm-tour-nav-group .tm-tour-primary {
+  border-color: #163300;
+  background: #163300;
+  color: #ffffff;
+}
+
+.tm-tour-nav-group .tm-tour-primary:hover {
+  border-color: #254a06;
+  background: #254a06;
+}
+
+.tm-tour-nav > .tm-tour-link {
+  border-color: transparent;
+  background: transparent;
+  color: #6b7168;
+}
+
 .tm-tour-launcher {
   position: fixed;
   right: 18px;
