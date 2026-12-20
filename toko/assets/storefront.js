@@ -38,7 +38,7 @@
     var res = await fetch(path, opts);
     var data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
-    if (!res.ok) throw new Error(data.error || 'Permintaan gagal (' + res.status + ')');
+    if (!res.ok) throw new Error(data.error || data.message || 'Permintaan gagal (' + res.status + ')');
     return data;
   }
 

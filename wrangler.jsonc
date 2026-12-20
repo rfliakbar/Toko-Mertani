@@ -9,17 +9,16 @@
   "exports": {
     "AuthStore": {
       "type": "durable-object",
-      "storage": "sqlite"
+      "state": "deleted"
     }
   },
-  "durable_objects": {
-    "bindings": [
-      {
-        "name": "AUTH_STORE",
-        "class_name": "AuthStore"
-      }
-    ]
-  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "toko-mertani",
+      "database_id": "2bd20692-887a-4b1f-b684-b4f12b13875d"
+    }
+  ],
   "triggers": {
     "crons": ["0 */4 * * *"]
   },

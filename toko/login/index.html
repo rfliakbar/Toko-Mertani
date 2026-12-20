@@ -12,8 +12,8 @@
   <link rel="stylesheet" href="/toko/assets/store.css">
   <link rel="stylesheet" href="/toko/assets/mobile-header.css">
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="/page/shop/store.js?v=20261219-1"></script>
-  <script src="/toko/assets/storefront.js"></script>
+  <script src="/page/shop/store.js?v=20261220-1"></script>
+  <script src="/toko/assets/storefront.js?v=20261220-1"></script>
 </head>
 <body>
   <header class="site-header header-store">
@@ -400,7 +400,9 @@
           try {
             availability = await S.checkCustomerAvailability({ email: emailValue, phone: phoneValue });
           } catch (e) {
-            availability = null; // backend tetap memeriksa saat mendaftar
+            err.textContent = e.message || 'Pemeriksaan ketersediaan gagal. Silakan coba kembali.';
+            err.classList.remove('hide');
+            return;
           }
           if (availability) {
             var taken = applyAvailability(availability);

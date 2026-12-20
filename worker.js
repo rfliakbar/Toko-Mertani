@@ -549,6 +549,36 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+/** Log tahapan tanpa email, nomor, password, OTP, token, API key, atau rahasia lain. */
+function logStage(processName, stage, requestId, extra = {}) {
+  console.log(JSON.stringify({ process: processName, stage, requestId, ...extra }));
+}
+
+/** Pesan error disanitasi sebelum dicatat; detail internal tidak dikirim ke klien. */
+function sanitizeErrorText(error) {
+  let text = String((error && error.message) || error || "");
+  if (!text) return "[redacted]";
+  text = text
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/\+?\d[\d\s().-]{5,}\d/g, "[number]")
+    .replace(/Bearer\s+[A-Za-z0-9._~+/-]+=*/gi, "Bearer [redacted]")
+    .replace(/\b(password|passwd|pwd|otp|token|api[_-]?key|secret)\b\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+    .replace(/https?:\/\/[^\s]+/gi, "[url]");
+  return text.slice(0, 200) || "[redacted]";
+}
+
+/** Log error terstruktur dengan request ID, tahapan, tipe, kode DB, dan pesan aman. */
+function logApiError(processName, stage, error, requestId) {
+  console.error(JSON.stringify({
+    process: processName,
+    stage,
+    requestId,
+    errorType: error && error.name ? error.name : "Error",
+    errorCode: (error && (error.code || (error.cause && error.cause.code))) || null,
+    errorMessage: sanitizeErrorText(error),
+  }));
+}
+
 function readCookie(header, name) {
   if (!header) return null;
   for (const part of header.split(";")) {
@@ -1377,7 +1407,8 @@ class D1Store {
     return { ok: true, user: publicUser(row) };
   }
 
-  async createSession(userId) {
+  async createSession(userId, requestId = null) {
+    if (requestId) logStage("customer_register", "CREATE_SESSION", requestId);
     const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
     const tokenHash = await sha256Hex(token);
     const now = Date.now();
@@ -1520,7 +1551,8 @@ class D1Store {
     return { ok: true };
   }
 
-  async log(actor, action, detail) {
+  async log(actor, action, detail, requestId = null) {
+    if (requestId) logStage("customer_register", "ACTIVITY_LOG", requestId, { action });
     await this.r(
       `INSERT INTO activity_log (actor_id, actor_name, action, detail, created_at)
        VALUES (?, ?, ?, ?, ?)`,
@@ -1764,10 +1796,12 @@ class D1Store {
   }
 
   /** Cek duplikasi akun untuk validasi frontend; registerCustomer tetap otoritatif. */
-  async checkCustomerAvailability(input = {}) {
+  async checkCustomerAvailability(input = {}, requestId = null) {
     const email = normalizeEmail(input.email);
     const whatsapp = normalizeWhatsapp(input.phone);
+    if (requestId) logStage("customer_availability", "CHECK_EMAIL", requestId);
     const emailTaken = email ? Boolean(await this.findCustomerByEmail(email)) : false;
+    if (requestId) logStage("customer_availability", "CHECK_PHONE", requestId);
     const phoneTaken = whatsapp.ok
       ? (await this.phoneKeyTaken(phoneIdentity(whatsapp.value))) || (await this.legacyPhoneTaken(whatsapp.value))
       : false;
@@ -1785,11 +1819,12 @@ class D1Store {
   async legacyPhoneTaken(phone) {
     const key = phoneIdentity(phone);
     if (!key) return false;
-    return await this.q("SELECT phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
-      .some((row) => phoneIdentity(row.phone) === key);
+    const rows = await this.q("SELECT phone FROM customers WHERE phone_key IS NULL OR phone_key = ''");
+    return rows.some((row) => phoneIdentity(row.phone) === key);
   }
 
-  async registerCustomer(input) {
+  async registerCustomer(input, requestId = null) {
+    if (requestId) logStage("customer_register", "VALIDATE_INPUT", requestId);
     const name = cleanText(input.name, 100);
     const email = normalizeEmail(input.email);
     const whatsapp = normalizeWhatsapp(input.phone);
@@ -1817,15 +1852,18 @@ class D1Store {
         whatsapp,
         phoneKey: phoneIdentity(whatsapp.value),
         passwordHash,
+        requestId,
       }),
     );
   }
 
-  async insertCustomerLocked({ name, email, whatsapp, phoneKey, passwordHash }) {
+  async insertCustomerLocked({ name, email, whatsapp, phoneKey, passwordHash, requestId = null }) {
+    if (requestId) logStage("customer_register", "CHECK_EMAIL", requestId);
     if (await this.findUserByEmail(email)) {
       return { ok: false, error: "Email tersebut dipakai akun staf. Gunakan email lain." };
     }
     const emailTaken = Boolean(await this.findCustomerByEmail(email));
+    if (requestId) logStage("customer_register", "CHECK_PHONE", requestId);
     const phoneTaken = (await this.phoneKeyTaken(phoneKey)) || (await this.legacyPhoneTaken(whatsapp.value));
     if (emailTaken && phoneTaken) {
       return {
@@ -1845,6 +1883,7 @@ class D1Store {
 
     const id = "cus_" + crypto.randomUUID();
     const now = Date.now();
+    if (requestId) logStage("customer_register", "CREATE_CUSTOMER", requestId);
     try {
       await this.r(
         `INSERT INTO customers (id, name, email, phone, phone_key, password_hash, active, created_at, updated_at)
@@ -4793,19 +4832,69 @@ async function handleApi(request, env, url) {
   /* ---------------- Customer (Toko) ---------------- */
 
   if (path === "/api/customer/check-availability" && method === "POST") {
-    return json(await store.checkCustomerAvailability(await readJson(request)));
+    const requestId = crypto.randomUUID().slice(0, 8);
+    logStage("customer_availability", "REQUEST_START", requestId);
+    try {
+      const result = await store.checkCustomerAvailability(await readJson(request), requestId);
+      logStage("customer_availability", "CHECK_COMPLETE", requestId);
+      return json({ success: true, ...result, requestId }, 200);
+    } catch (error) {
+      logApiError("customer_availability", "check_availability", error, requestId);
+      return json({
+        success: false,
+        error: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        message: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        requestId,
+      }, 500);
+    }
   }
 
   if (path === "/api/customer/register" && method === "POST") {
-    const result = await store.registerCustomer(await readJson(request));
-    if (!result.ok) return json({ error: result.error }, 400);
-    const token = await store.createSession(result.customer.id);
-    await store.log(result.customer, "CUSTOMER_REGISTER", result.customer.email);
-    return json(
-      { user: result.customer, redirect: CUSTOMER_LANDING },
-      201,
-      { "Set-Cookie": sessionCookie(token, url, SESSION_TTL_MS / 1000, CUSTOMER_COOKIE_NAME) },
-    );
+    const requestId = crypto.randomUUID().slice(0, 8);
+    logStage("customer_register", "REGISTER_START", requestId);
+    let result;
+    try {
+      const body = await readJson(request);
+      result = await store.registerCustomer(body, requestId);
+    } catch (error) {
+      logApiError("customer_register", "create_account", error, requestId);
+      return json({
+        success: false,
+        error: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        message: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        requestId,
+      }, 500);
+    }
+    if (!result.ok) {
+      const conflict = /sudah terdaftar|dipakai akun staf/i.test(result.error || "");
+      const message = result.error || "Pendaftaran gagal.";
+      return json({ success: false, error: message, message, requestId }, conflict ? 409 : 400);
+    }
+    try {
+      const token = await store.createSession(result.customer.id, requestId);
+      await store.log(
+        result.customer,
+        "CUSTOMER_REGISTER",
+        "Pendaftaran akun pelanggan berhasil.",
+        requestId,
+      );
+      // Daftar Akun tidak memakai OTP/email/WhatsApp; notifikasi pesanan tidak terlibat.
+      logStage("customer_register", "NOTIFICATION_SKIPPED", requestId, { reason: "not_used" });
+      logStage("customer_register", "REGISTER_SUCCESS", requestId);
+      return json(
+        { success: true, user: result.customer, redirect: CUSTOMER_LANDING, message: "Pendaftaran berhasil.", requestId },
+        201,
+        { "Set-Cookie": sessionCookie(token, url, SESSION_TTL_MS / 1000, CUSTOMER_COOKIE_NAME) },
+      );
+    } catch (error) {
+      logApiError("customer_register", "create_session_or_log", error, requestId);
+      return json({
+        success: false,
+        error: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        message: "Terjadi kesalahan pada server. Silakan coba kembali.",
+        requestId,
+      }, 500);
+    }
   }
 
   if (path === "/api/customer/login" && method === "POST") {

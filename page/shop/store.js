@@ -301,7 +301,7 @@
     const res = await fetch(path, opts);
     let data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
-    if (!res.ok) throw new Error(data.error || 'Permintaan gagal. Status ' + res.status);
+    if (!res.ok) throw new Error(data.error || data.message || 'Permintaan gagal. Status ' + res.status);
     return data;
   }
 
