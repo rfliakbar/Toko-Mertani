@@ -86,88 +86,7 @@
   }
 
   const PRODUCTS = [
-    /* DUMMY-CATALOG:START digenerate scripts/generate-dummy-catalog.mjs, 100 produk (20 per kategori) */
-    { id: 'PRD-2001', sku: 'PST-01', name: "Pestisida Nabati Neem Oil 500 ml", category: 'Produk Pertanian', price: 52000, cost: 37400, unit: 'botol', image: '/assets/products/category-pst.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2002', sku: 'PST-02', name: "Herbisida Glifosat 480 SL 1 L", category: 'Produk Pertanian', price: 61000, cost: 43900, unit: 'botol', image: '/assets/products/category-pst.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2003', sku: 'PST-03', name: "Insektisida Abamektin 100 ml", category: 'Produk Pertanian', price: 39000, cost: 28100, unit: 'botol', image: '/assets/products/category-pst.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2004', sku: 'PST-04', name: "Fungisida Mankozeb 500 g", category: 'Produk Pertanian', price: 45000, cost: 32400, unit: 'pak', image: '/assets/products/category-pst.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2005', sku: 'PST-05', name: "Fungisida Tembaga 250 g", category: 'Produk Pertanian', price: 42000, cost: 30200, unit: 'pak', image: '/assets/products/category-pst.svg', shelfMax: 22, shelfMin: 6 },
-    { id: 'PRD-2006', sku: 'PST-06', name: "Rodentisida Umpan Tikus 100 g", category: 'Produk Pertanian', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/category-pst.svg', shelfMax: 23, shelfMin: 6 },
-    { id: 'PRD-2007', sku: 'PST-07', name: "Moluskisida Pengendali Keong 250 g", category: 'Produk Pertanian', price: 17000, cost: 12200, unit: 'pak', image: '/assets/products/category-pst.svg', shelfMax: 24, shelfMin: 6 },
-    { id: 'PRD-2008', sku: 'PST-08', name: "Pestisida Nabati Serai Wangi 500 ml", category: 'Produk Pertanian', price: 36000, cost: 25900, unit: 'botol', image: '/assets/products/category-pst.svg', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-2009', sku: 'PST-09', name: "Perangkap Lalat Buah 10 pcs", category: 'Produk Pertanian', price: 25000, cost: 18000, unit: 'pak', image: '/assets/products/category-pst.svg', shelfMax: 26, shelfMin: 7 },
-    { id: 'PRD-2010', sku: 'PST-10', name: "Perekat Perata Tanaman 100 ml", category: 'Produk Pertanian', price: 22000, cost: 15800, unit: 'botol', image: '/assets/products/category-pst.svg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-2011', sku: 'PPK-01', name: "Pupuk Urea 50 kg", category: 'Pupuk', price: 185000, cost: 133200, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 13, shelfMin: 3 },
-    { id: 'PRD-2012', sku: 'PPK-02', name: "Pupuk NPK 16-16-16 1 kg", category: 'Pupuk', price: 25000, cost: 18000, unit: 'pak', image: '/assets/products/category-ppk.svg', shelfMax: 14, shelfMin: 4 },
-    { id: 'PRD-2013', sku: 'PPK-03', name: "Pupuk SP-36 50 kg", category: 'Pupuk', price: 195000, cost: 140400, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-2014', sku: 'PPK-04', name: "Pupuk KCL 50 kg", category: 'Pupuk', price: 285000, cost: 205200, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 16, shelfMin: 4 },
-    { id: 'PRD-2015', sku: 'PPK-05', name: "Pupuk ZA 50 kg", category: 'Pupuk', price: 165000, cost: 118800, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 17, shelfMin: 4 },
-    { id: 'PRD-2016', sku: 'PPK-06', name: "Pupuk Kompos Organik 10 kg", category: 'Pupuk', price: 38000, cost: 27400, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2017', sku: 'PPK-07', name: "Pupuk Kandang Fermentasi 20 kg", category: 'Pupuk', price: 48000, cost: 34600, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2018', sku: 'PPK-08', name: "Pupuk Dolomit 25 kg", category: 'Pupuk', price: 68000, cost: 49000, unit: 'karung', image: '/assets/products/category-ppk.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2019', sku: 'PPK-09', name: "Pupuk Cair Organik 1 L", category: 'Pupuk', price: 30000, cost: 21600, unit: 'botol', image: '/assets/products/category-ppk.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2020', sku: 'PPK-10', name: "Pupuk MKP 1 kg", category: 'Pupuk', price: 62000, cost: 44600, unit: 'pak', image: '/assets/products/category-ppk.svg', shelfMax: 22, shelfMin: 6 },
-    { id: 'PRD-2021', sku: 'BNH-01', name: "Benih Padi Inpari 32 5 kg", category: 'Benih dan Bibit', price: 78000, cost: 56200, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 23, shelfMin: 6 },
-    { id: 'PRD-2022', sku: 'BNH-02', name: "Benih Jagung Hibrida 1 kg", category: 'Benih dan Bibit', price: 65000, cost: 46800, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 24, shelfMin: 6 },
-    { id: 'PRD-2023', sku: 'BNH-03', name: "Benih Cabai Rawit 100 g", category: 'Benih dan Bibit', price: 48000, cost: 34600, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-2024', sku: 'BNH-04', name: "Benih Tomat Servo F1 50 g", category: 'Benih dan Bibit', price: 39000, cost: 28100, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 26, shelfMin: 7 },
-    { id: 'PRD-2025', sku: 'BNH-05', name: "Benih Terong Ungu 50 g", category: 'Benih dan Bibit', price: 28000, cost: 20200, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-2026', sku: 'BNH-06', name: "Benih Mentimun 100 g", category: 'Benih dan Bibit', price: 34000, cost: 24500, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 13, shelfMin: 3 },
-    { id: 'PRD-2027', sku: 'BNH-07', name: "Benih Kangkung 250 g", category: 'Benih dan Bibit', price: 22000, cost: 15800, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 14, shelfMin: 4 },
-    { id: 'PRD-2028', sku: 'BNH-08', name: "Benih Bayam Hijau 100 g", category: 'Benih dan Bibit', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/category-bnh.svg', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-2029', sku: 'BNH-09', name: "Bibit Jeruk Siam", category: 'Benih dan Bibit', price: 35000, cost: 25200, unit: 'batang', image: '/assets/products/category-bnh.svg', shelfMax: 16, shelfMin: 4 },
-    { id: 'PRD-2030', sku: 'BNH-10', name: "Bibit Alpukat Mentega", category: 'Benih dan Bibit', price: 55000, cost: 39600, unit: 'batang', image: '/assets/products/category-bnh.svg', shelfMax: 17, shelfMin: 4 },
-    { id: 'PRD-2031', sku: 'ALT-01', name: "Cangkul Baja Gagang Kayu", category: 'Peralatan Pertanian', price: 98000, cost: 70600, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2032', sku: 'ALT-02', name: "Sprayer Manual 16 L", category: 'Peralatan Pertanian', price: 165000, cost: 118800, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2033', sku: 'ALT-03', name: "Sprayer Elektrik 16 L", category: 'Peralatan Pertanian', price: 485000, cost: 349200, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2034', sku: 'ALT-04', name: "Pompa Air Irigasi 1 PK", category: 'Peralatan Pertanian', price: 1250000, cost: 900000, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2035', sku: 'ALT-05', name: "Arit Baja Tajam", category: 'Peralatan Pertanian', price: 58000, cost: 41800, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 22, shelfMin: 6 },
-    { id: 'PRD-2036', sku: 'ALT-06', name: "Parang Kebun 40 cm", category: 'Peralatan Pertanian', price: 85000, cost: 61200, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 23, shelfMin: 6 },
-    { id: 'PRD-2037', sku: 'ALT-07', name: "Sekop Tanah Baja", category: 'Peralatan Pertanian', price: 78000, cost: 56200, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 24, shelfMin: 6 },
-    { id: 'PRD-2038', sku: 'ALT-08', name: "Garpu Pengolah Tanah", category: 'Peralatan Pertanian', price: 72000, cost: 51800, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-2039', sku: 'ALT-09', name: "Gembor Siram 10 L", category: 'Peralatan Pertanian', price: 45000, cost: 32400, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 26, shelfMin: 7 },
-    { id: 'PRD-2040', sku: 'ALT-10', name: "Mesin Pemotong Rumput", category: 'Peralatan Pertanian', price: 875000, cost: 630000, unit: 'unit', image: '/assets/products/category-alt.svg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-2041', sku: 'PLK-01', name: "Selang Irigasi 1 inch 50 m", category: 'Perlengkapan Pertanian', price: 215000, cost: 154800, unit: 'roll', image: '/assets/products/category-plk.svg', shelfMax: 13, shelfMin: 3 },
-    { id: 'PRD-2042', sku: 'PLK-02', name: "Mulsa Plastik Hitam Perak 80 cm", category: 'Perlengkapan Pertanian', price: 225000, cost: 162000, unit: 'roll', image: '/assets/products/category-plk.svg', shelfMax: 14, shelfMin: 4 },
-    { id: 'PRD-2043', sku: 'PLK-03', name: "Terpal Plastik 3 x 4 m", category: 'Perlengkapan Pertanian', price: 118000, cost: 85000, unit: 'lembar', image: '/assets/products/category-plk.svg', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-2044', sku: 'PLK-04', name: "Tali Rafia 1 kg", category: 'Perlengkapan Pertanian', price: 26000, cost: 18700, unit: 'gulung', image: '/assets/products/category-plk.svg', shelfMax: 16, shelfMin: 4 },
-    { id: 'PRD-2045', sku: 'PLK-05', name: "Polybag Tanaman 20 x 20 cm", category: 'Perlengkapan Pertanian', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/category-plk.svg', shelfMax: 17, shelfMin: 4 },
-    { id: 'PRD-2046', sku: 'PLK-06', name: "Tray Semai 105 Lubang", category: 'Perlengkapan Pertanian', price: 22000, cost: 15800, unit: 'pcs', image: '/assets/products/category-plk.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2047', sku: 'PLK-07', name: "Jaring Pelindung Tanaman 2 x 10 m", category: 'Perlengkapan Pertanian', price: 98000, cost: 70600, unit: 'roll', image: '/assets/products/category-plk.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2048', sku: 'PLK-08', name: "Gunting Pangkas Tanaman", category: 'Perlengkapan Pertanian', price: 42000, cost: 30200, unit: 'unit', image: '/assets/products/category-plk.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2049', sku: 'PLK-09', name: "Pot Plastik Tanaman 30 cm", category: 'Perlengkapan Pertanian', price: 15000, cost: 10800, unit: 'pcs', image: '/assets/products/category-plk.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2050', sku: 'PLK-10', name: "Ajir Bambu Tanaman 1 m", category: 'Perlengkapan Pertanian', price: 12000, cost: 8600, unit: 'ikat', image: '/assets/products/category-plk.svg', shelfMax: 22, shelfMin: 6 },
-    { id: 'PRD-2051', sku: 'IKN-01', name: "Pelet Ikan Lele Protein 30% 1 kg", category: 'Produk Perikanan', price: 14500, cost: 10400, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 23, shelfMin: 6 },
-    { id: 'PRD-2052', sku: 'IKN-02', name: "Pelet Ikan Nila 1 kg", category: 'Produk Perikanan', price: 13500, cost: 9700, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 24, shelfMin: 6 },
-    { id: 'PRD-2053', sku: 'IKN-03', name: "Pakan Ikan Gurame 1 kg", category: 'Produk Perikanan', price: 16000, cost: 11500, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-2054', sku: 'IKN-04', name: "Pakan Ikan Mas 1 kg", category: 'Produk Perikanan', price: 14000, cost: 10100, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 26, shelfMin: 7 },
-    { id: 'PRD-2055', sku: 'IKN-05', name: "Pelet Apung Ikan 5 kg", category: 'Produk Perikanan', price: 72000, cost: 51800, unit: 'karung', image: '/assets/products/category-ikn.svg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-2056', sku: 'IKN-06', name: "Pelet Tenggelam Ikan 5 kg", category: 'Produk Perikanan', price: 65000, cost: 46800, unit: 'karung', image: '/assets/products/category-ikn.svg', shelfMax: 13, shelfMin: 3 },
-    { id: 'PRD-2057', sku: 'IKN-07', name: "Pakan Benih Ikan Starter 500 g", category: 'Produk Perikanan', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 14, shelfMin: 4 },
-    { id: 'PRD-2058', sku: 'IKN-08', name: "Probiotik Kolam Ikan 1 L", category: 'Produk Perikanan', price: 48000, cost: 34600, unit: 'botol', image: '/assets/products/category-ikn.svg', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-2059', sku: 'IKN-09', name: "Vitamin Ikan 100 ml", category: 'Produk Perikanan', price: 26000, cost: 18700, unit: 'botol', image: '/assets/products/category-ikn.svg', shelfMax: 16, shelfMin: 4 },
-    { id: 'PRD-2060', sku: 'IKN-10', name: "Kapur Dolomit Kolam 5 kg", category: 'Produk Perikanan', price: 25000, cost: 18000, unit: 'pak', image: '/assets/products/category-ikn.svg', shelfMax: 17, shelfMin: 4 },
-    { id: 'PRD-2061', sku: 'TRN-01', name: "Pur Ayam Pedaging Starter 50 kg", category: 'Produk Peternakan', price: 425000, cost: 306000, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2062', sku: 'TRN-02', name: "Pur Ayam Pedaging Finisher 50 kg", category: 'Produk Peternakan', price: 410000, cost: 295200, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2063', sku: 'TRN-03', name: "Pur Ayam Petelur 50 kg", category: 'Produk Peternakan', price: 395000, cost: 284400, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2064', sku: 'TRN-04', name: "Pur Bebek Petelur 50 kg", category: 'Produk Peternakan', price: 385000, cost: 277200, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2065', sku: 'TRN-05', name: "Pakan Konsentrat Sapi 25 kg", category: 'Produk Peternakan', price: 185000, cost: 133200, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 22, shelfMin: 6 },
-    { id: 'PRD-2066', sku: 'TRN-06', name: "Pakan Kambing Fermentasi 20 kg", category: 'Produk Peternakan', price: 68000, cost: 49000, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 23, shelfMin: 6 },
-    { id: 'PRD-2067', sku: 'TRN-07', name: "Pakan Burung Puyuh 25 kg", category: 'Produk Peternakan', price: 195000, cost: 140400, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 24, shelfMin: 6 },
-    { id: 'PRD-2068', sku: 'TRN-08', name: "Dedak Halus 25 kg", category: 'Produk Peternakan', price: 95000, cost: 68400, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-2069', sku: 'TRN-09', name: "Jagung Giling Pakan Ternak 25 kg", category: 'Produk Peternakan', price: 135000, cost: 97200, unit: 'karung', image: '/assets/products/category-trn.svg', shelfMax: 26, shelfMin: 7 },
-    { id: 'PRD-2070', sku: 'TRN-10', name: "Mineral Blok Ternak 2 kg", category: 'Produk Peternakan', price: 32000, cost: 23000, unit: 'pcs', image: '/assets/products/category-trn.svg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-2071', sku: 'PET-01', name: "Makanan Kucing Adult Tuna 1 kg", category: 'Produk Hewan Peliharaan', price: 38000, cost: 27400, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 13, shelfMin: 3 },
-    { id: 'PRD-2072', sku: 'PET-02', name: "Makanan Kucing Kitten 1 kg", category: 'Produk Hewan Peliharaan', price: 42000, cost: 30200, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 14, shelfMin: 4 },
-    { id: 'PRD-2073', sku: 'PET-03', name: "Makanan Kucing Adult Chicken 1 kg", category: 'Produk Hewan Peliharaan', price: 39000, cost: 28100, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-2074', sku: 'PET-04', name: "Makanan Anjing Adult 1 kg", category: 'Produk Hewan Peliharaan', price: 45000, cost: 32400, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 16, shelfMin: 4 },
-    { id: 'PRD-2075', sku: 'PET-05', name: "Makanan Anjing Puppy 1 kg", category: 'Produk Hewan Peliharaan', price: 48000, cost: 34600, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 17, shelfMin: 4 },
-    { id: 'PRD-2076', sku: 'PET-06', name: "Pasir Kucing Bentonite 5 L", category: 'Produk Hewan Peliharaan', price: 32000, cost: 23000, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-2077', sku: 'PET-07', name: "Pasir Kucing Wangi 10 L", category: 'Produk Hewan Peliharaan', price: 58000, cost: 41800, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 19, shelfMin: 5 },
-    { id: 'PRD-2078', sku: 'PET-08', name: "Snack Kucing Tuna 60 g", category: 'Produk Hewan Peliharaan', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/category-pet.svg', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-2079', sku: 'PET-09', name: "Shampoo Kucing 250 ml", category: 'Produk Hewan Peliharaan', price: 28000, cost: 20200, unit: 'botol', image: '/assets/products/category-pet.svg', shelfMax: 21, shelfMin: 5 },
-    { id: 'PRD-2080', sku: 'PET-10', name: "Vitamin Kucing 30 tablet", category: 'Produk Hewan Peliharaan', price: 35000, cost: 25200, unit: 'botol', image: '/assets/products/category-pet.svg', shelfMax: 22, shelfMin: 6 },
-  /* DUMMY-CATALOG:END */];
+    /* Katalog kosong: produk ditambahkan melalui panel manajemen. */];
 
   const CASHIERS = ['Rina', 'Bagus', 'Sari'];
   const PAYMENTS = [
@@ -206,142 +125,15 @@
   /* Seeding data demo                                                   */
   /* ------------------------------------------------------------------ */
   function seed() {
-    const rnd = mulberry32(20261117);
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
-
-    const products = PRODUCTS.map((p) => ({
-      ...p,
-      warehouseStock: 40 + Math.floor(rnd() * 120),
-      shelfCurrent: Math.max(p.shelfMin - 1, Math.floor(rnd() * p.shelfMax))
-    }));
-
-    const sales = [];
-    const purchases = [];
-    const expenses = [];
-    const stockMoves = [];
-    const soldSkus = new Set();
-    let invoiceSeq = 1;
-
-    const cursor = new Date(start);
-    const dayMs = 86400000;
-
-    while (cursor <= now) {
-      const dayFactor = seasonality(cursor);
-      const trend = 1 + (cursor - start) / (dayMs * 620); // pertumbuhan bisnis bertahap
-      const isClosed = cursor.getDay() === 1 ? false : true; // tutup tiap Senin (variasi realistis)
-
-      if (isClosed) {
-        const txs = Math.max(2, Math.round((5 + rnd() * 6) * dayFactor * trend));
-        for (let t = 0; t < txs; t++) {
-          const hour = 8 + Math.floor(rnd() * 9);
-          const minute = Math.floor(rnd() * 60);
-          const ts = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), hour, minute, Math.floor(rnd() * 60));
-
-          const lineCount = 1 + Math.floor(rnd() * 3);
-          const chosen = new Set();
-          const items = [];
-          for (let l = 0; l < lineCount; l++) {
-            let p = products[Math.floor(rnd() * products.length)];
-            // Jaminan cakupan: produk yang belum pernah terjual diprioritaskan berkala.
-            if (l === 0 && invoiceSeq % 12 === 0) {
-              const unsold = products.find((x) => !soldSkus.has(x.sku));
-              if (unsold) p = unsold;
-            }
-            if (chosen.has(p.sku)) continue;
-            chosen.add(p.sku);
-            soldSkus.add(p.sku);
-            const bulky = /Pupuk|Hasil Tani/.test(p.category);
-            const qty = bulky ? 1 + Math.floor(rnd() * 6) : 1 + Math.floor(rnd() * 4);
-            items.push({ sku: p.sku, name: p.name, category: p.category, qty, price: p.price, cost: p.cost });
-          }
-          if (!items.length) continue;
-
-          const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
-          const discountPct = rnd() < 0.22 ? (rnd() < 0.6 ? 5 : 10) : 0;
-          const discount = Math.round((subtotal * discountPct) / 100);
-          const after = subtotal - discount;
-          const tax = Math.round(after * 0.11);
-          const total = after + tax;
-          const isOnline = rnd() < 0.3;
-          const onlinePayments = PAYMENTS.filter((x) => x.id !== 'cash');
-          const pay = isOnline ? onlinePayments[Math.floor(rnd() * onlinePayments.length)] : pickPayment(rnd);
-          const hpp = items.reduce((s, i) => s + i.cost * i.qty, 0);
-
-          sales.push({
-            id: 'SLS-' + String(invoiceSeq).padStart(5, '0'),
-            invoice: 'INV/' + ts.getFullYear() + pad(ts.getMonth() + 1) + '/' + String(invoiceSeq).padStart(4, '0'),
-            ts: ts.toISOString(),
-            items, subtotal, discount, discountPct, tax, total, hpp,
-            payment: pay.id, paymentLabel: pay.label, paymentFee: Math.round(total * pay.fee),
-            cashier: isOnline ? 'Online' : CASHIERS[Math.floor(rnd() * CASHIERS.length)],
-            channel: isOnline ? 'online' : 'offline'
-          });
-          invoiceSeq++;
-        }
-      }
-
-      // Restock gudang: setiap ±10 hari per produk prioritas
-      if (rnd() < 0.16) {
-        const p = products[Math.floor(rnd() * products.length)];
-        const qty = 20 + Math.floor(rnd() * 60);
-        stockMoves.push({
-          id: 'SM-' + stockMoves.length,
-          ts: new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 7, 15).toISOString(),
-          sku: p.sku, name: p.name, type: 'IN', qty,
-          note: 'Penerimaan barang dari supplier',
-          by: 'Gudang'
-        });
-        const purchaseCost = qty * p.cost;
-        purchases.push({
-          id: 'PO-' + String(purchases.length + 1).padStart(4, '0'),
-          ts: new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), 7, 15).toISOString(),
-          sku: p.sku, name: p.name, qty, unitCost: p.cost, total: purchaseCost
-        });
-      }
-
-      cursor.setDate(cursor.getDate() + 1);
-    }
-
-    // Biaya operasional bulanan selama periode data
-    const mc = new Date(start.getFullYear(), start.getMonth(), 1);
-    while (mc <= now) {
-      OPS_TEMPLATE.forEach((o) => {
-        const jitter = 0.9 + rnd() * 0.22;
-        expenses.push({
-          id: 'EXP-' + expenses.length,
-          ts: new Date(mc.getFullYear(), mc.getMonth(), 3, 10, 0).toISOString(),
-          name: o.name,
-          amount: Math.round((o.amount * jitter) / 1000) * 1000,
-          category: 'Operasional'
-        });
-      });
-      mc.setMonth(mc.getMonth() + 1);
-    }
-
     return {
-      version: SCHEMA_VERSION,
-      createdAt: new Date().toISOString(),
-      products,
-      sales,
-      purchases,
-      expenses,
-      stockMoves,
+      version: SCHEMA_VERSION, createdAt: new Date().toISOString(),
+      products: [], sales: [], purchases: [], expenses: [], stockMoves: [],
       settings: {
-        storeName: 'Toko Saprotan & Hasil Tani Sejahtera',
-        taxPct: 11,
-        aiProvider: 'local',
-        aiEndpoint: 'https://api.openai.com/v1/chat/completions',
-        aiModel: 'gpt-4o-mini',
-        aiKey: '',
-        lastSyncAt: null,
-        lastKasirSync: null,
-        lastGudangSync: null,
-        lastCatalogSync: null
+        storeName: 'Toko Mertani', taxPct: 11, aiProvider: 'local',
+        aiEndpoint: 'https://api.openai.com/v1/chat/completions', aiModel: 'gpt-4o-mini', aiKey: '',
+        lastSyncAt: null, lastKasirSync: null, lastGudangSync: null, lastCatalogSync: null
       },
-      liveLog: [
-        { ts: new Date().toISOString(), source: 'Sistem', message: 'ERP Agri terhubung dengan Kasir (AgriPOS) dan Gudang (AgriStock).' }
-      ]
+      liveLog: [{ ts: new Date().toISOString(), source: 'Sistem', message: 'ERP siap digunakan. Tambahkan produk dan catat transaksi aktual untuk memulai.' }]
     };
   }
 
