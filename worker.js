@@ -1209,9 +1209,9 @@ export class AuthStore extends DurableObject {
       // Data login staf dan akun pelanggan sengaja dipertahankan.
       if (!(await this.ctx.storage.get("business_data_reset_2026_12_20"))) {
         for (const table of [
-          "catalog", "pos_sales", "purchase_receipts", "purchase_receipt_items",
-          "purchase_receipt_attachments", "shop_orders", "order_timeline",
-          "order_notifications", "order_prep_items", "order_reviews"
+          "purchase_receipt_attachments", "purchase_receipt_items", "purchase_receipts",
+          "order_prep_items", "order_notifications", "order_timeline",
+          "order_reviews", "shop_orders", "pos_sales", "catalog"
         ]) this.ctx.storage.sql.exec(`DELETE FROM ${table}`);
         await this.ctx.storage.put("business_data_reset_2026_12_20", true);
       }
@@ -1412,6 +1412,41 @@ export class AuthStore extends DurableObject {
       detail ? String(detail).slice(0, 300) : null,
       Date.now(),
     );
+  }
+
+  // TEMPORER: dipakai sekali untuk mengosongkan data transaksi + katalog, lalu dicabut.
+  async wipeTransactionalData() {
+    const tables = [
+      "order_prep_items",
+      "order_notifications",
+      "order_timeline",
+      "order_reviews",
+      "purchase_receipt_attachments",
+      "purchase_receipt_items",
+      "purchase_receipts",
+      "shipping_quotes",
+      "shipping_checks",
+      "support_ticket_messages",
+      "support_tickets",
+      "pos_sales",
+      "shop_orders",
+      "customer_password_attempts",
+      "customers",
+      "analytics_events",
+      "web_sessions",
+      "web_visitors",
+      "weather_snapshots",
+      "safety_stock_adjustments",
+      "activity_log",
+      "catalog",
+    ];
+    const counts = {};
+    for (const table of tables) {
+      const rows = this.ctx.storage.sql.exec(`SELECT COUNT(*) AS n FROM ${table}`).toArray();
+      counts[table] = Number(rows[0]?.n || 0);
+      this.ctx.storage.sql.exec(`DELETE FROM ${table}`);
+    }
+    return counts;
   }
 
   async listActivity(limit = 20) {
@@ -5686,6 +5721,14 @@ async function handleApi(request, env, url) {
       await store.log(user, "EMPLOYEE_DELETE", id);
       return json({ ok: true });
     }
+  }
+
+  // TEMPORER: endpoint wipe sekali pakai (owner), dicabut setelah dijalankan.
+  if (path === "/api/admin/wipe-data" && method === "POST") {
+    const { response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const counts = await store.wipeTransactionalData();
+    return json({ ok: true, counts });
   }
 
   if (path === "/api/activity" && method === "GET") {
