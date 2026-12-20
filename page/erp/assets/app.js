@@ -1451,9 +1451,14 @@
     }
     try {
       D.syncExternalSources();
+      const syncResults = [];
+      try { syncResults.push(await D.syncServerCatalog()); }
+      catch (error) { console.warn('[AgriERP] Sinkronisasi katalog server gagal:', error); }
+      try { syncResults.push(await D.syncServerSales()); }
+      catch (error) { console.warn('[AgriERP] Sinkronisasi transaksi server gagal:', error); }
       const db = D.get();
       db.settings.lastSyncAt = new Date().toISOString();
-      D.log('Sistem', 'Sinkronisasi data manual dijalankan.');
+      D.log('Sistem', 'Sinkronisasi data lokal dan server dijalankan. ' + syncResults.map((x) => x.added + ' data baru').join('; '));
       D.save();
       await checkIntegrationStatus();
       render();
@@ -2187,6 +2192,11 @@
     bindNav();
     bindControls();
     await loadSession();
+    try {
+      await D.syncServerCatalog();
+    } catch (error) {
+      console.warn('[AgriERP] Sinkronisasi katalog server gagal:', error);
+    }
     try {
       await D.syncServerSales();
     } catch (error) {
