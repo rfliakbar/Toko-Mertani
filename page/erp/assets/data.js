@@ -149,7 +149,14 @@
         const parsed = JSON.parse(raw);
         if (parsed && parsed.version === SCHEMA_VERSION && Array.isArray(parsed.sales)) {
           const isSeedProduct = (p) => /^PRD-20(?:0[1-9]|[1-7]\d|80)$/.test(String(p && p.id || ''));
-          const clean = {
+          // Kosongkan sekali semua produk/transaksi lama di Kasir, Gudang, dan ERP.
+          // Marker memastikan data baru tidak ikut terhapus saat reload.
+          const RESET_MARKER = 'agripos_reset_all_business_data_v1';
+          const resetBusinessData = localStorage.getItem(RESET_MARKER) !== 'done';
+          const clean = resetBusinessData ? {
+            ...parsed, products: [], sales: [], purchases: [], expenses: [], stockMoves: [],
+            liveLog: [{ ts: new Date().toISOString(), source: 'Sistem', message: 'Data produk dan transaksi lama dikosongkan. Siap memasukkan data aktual.' }]
+          } : {
             ...parsed,
             products: (parsed.products || []).filter((p) => !isSeedProduct(p)),
             sales: parsed.sales.filter((s) => !/^SLS-\d+$/.test(String(s && s.id || ''))),
@@ -163,7 +170,12 @@
             clean.expenses.length !== (parsed.expenses || []).length ||
             clean.stockMoves.length !== (parsed.stockMoves || []).length;
           db = clean;
-          if (changed) save();
+          if (changed || resetBusinessData) save();
+          if (resetBusinessData) {
+            localStorage.setItem(RESET_MARKER, 'done');
+            localStorage.removeItem('agripos_pending_sales');
+            localStorage.removeItem('agripos_catalog_snapshot');
+          }
           syncExternalSources();
           return db;
         }
