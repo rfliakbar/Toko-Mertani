@@ -401,17 +401,16 @@ async function verifyPassword(password, stored) {
 
 function publicUser(row) {
   if (!row) return null;
-  const role = STAFF_EMAIL_ROLE_MAP[normalizeEmail(row.email)] || row.role;
   return {
     id: row.id,
     name: row.name,
     email: row.email,
-    role,
-    role_label: ROLE_LABEL[role] || role,
+    role: row.role,
+    role_label: ROLE_LABEL[row.role] || row.role,
     active: Boolean(row.active),
     created_at: row.created_at,
     updated_at: row.updated_at,
-    redirect: ROLE_LANDING[role] || "/login/",
+    redirect: ROLE_LANDING[row.role] || "/login/",
   };
 }
 
@@ -1314,6 +1313,7 @@ class D1Store {
       }
 
       await this.seedOwner();
+      await this.syncConfiguredStaffRoles();
   }
 
   async seedOwner() {
@@ -1321,8 +1321,14 @@ class D1Store {
     if (existing.length) return;
 
     const email = normalizeEmail(this.env.INITIAL_OWNER_EMAIL || "admin@tokotani.id");
-    const password = this.env.INITIAL_OWNER_PASSWORD || "admin123";
+    const configuredOwner = (await this._q("SELECT id FROM users WHERE email = ? LIMIT 1", email))[0];
     const now = Date.now();
+    if (configuredOwner) {
+      await this._r("UPDATE users SET role = 'owner', updated_at = ? WHERE id = ?", now, configuredOwner.id);
+      return;
+    }
+
+    const password = this.env.INITIAL_OWNER_PASSWORD || "admin123";
     await this._r(
       `INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at)
        VALUES (?, ?, ?, ?, 'owner', 1, ?, ?)`,
@@ -1333,6 +1339,19 @@ class D1Store {
       now,
       now,
     );
+  }
+
+  async syncConfiguredStaffRoles() {
+    const now = Date.now();
+    for (const [email, role] of Object.entries(STAFF_EMAIL_ROLE_MAP)) {
+      await this._r(
+        "UPDATE users SET role = ?, updated_at = ? WHERE email = ? AND role <> ?",
+        role,
+        now,
+        email,
+        role,
+      );
+    }
   }
 
   async authenticate(email, password) {
