@@ -2196,14 +2196,15 @@
     D.connectRealtime();
     bindNav();
     bindControls();
-    // Logout diikat sejak bootstrap, tidak menunggu verifikasi sesi berhasil.
+    // Logout lewat navigasi server agar sesi dicabut dan cookie HttpOnly
+    // dihapus oleh Worker sebelum browser kembali ke halaman login.
     const logoutButton = $('logoutBtn');
     if (logoutButton) {
       logoutButton.addEventListener('click', (event) => {
         event.preventDefault();
         logoutButton.disabled = true;
         logoutButton.setAttribute('aria-busy', 'true');
-        fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).catch((error) => console.warn('[ERP] Logout server gagal; tetap mengarahkan ke login:', error)).finally(() => location.replace('/login/?logged_out=1'));
+        location.replace('/logout');
       });
     }
     await loadSession();
