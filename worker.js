@@ -5845,6 +5845,10 @@ export default {
     if (!shouldNoIndex) return assetResponse;
     const headers = new Headers(assetResponse.headers);
     headers.set("X-Robots-Tag", "noindex, nofollow");
+    if (internalPath === "/toko/akun" || internalPath.startsWith("/toko/akun/")) {
+      headers.set("Cache-Control", "no-store, private, max-age=0");
+      headers.set("Pragma", "no-cache");
+    }
     return new Response(assetResponse.body, {
       status: assetResponse.status,
       statusText: assetResponse.statusText,
