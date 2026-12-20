@@ -37,14 +37,14 @@ const AUTH_OBJECT_NAME = "sahabat-ai-auth";
 
 const ROLE_LANDING = {
   owner: "/erp/",
-  cashier: "/gudang/",
+  cashier: "/kasir/",
   warehouse: "/gudang/",
   customer: "/toko/",
 };
 
 const ROLE_LABEL = {
   owner: "Pemilik",
-  cashier: "Karyawan",
+  cashier: "Kasir",
   warehouse: "Karyawan",
   customer: "Customer",
 };
@@ -660,8 +660,9 @@ function allowedRolesFor(pathname) {
   // Halaman yang menyimpan data pelanggan saja yang memerlukan login customer.
   if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
+  if (pathname === "/page/erp/support.html") return ["owner", "cashier"];
   if (isUnder("/page/erp")) return ["owner"];
-  if (isUnder("/page/kasir")) return ["owner", "warehouse"];
+  if (isUnder("/page/kasir")) return ["owner", "cashier", "warehouse"];
   if (isUnder("/page/gudang")) return ["owner", "warehouse"];
   if (isUnder("/page/admin")) return ["owner"];
   if (isUnder("/page/analytics")) return ["owner"];
@@ -4255,9 +4256,9 @@ function authStub(env) {
 
 function effectiveStaffUser(user) {
   if (!user || user.role === "customer") return user;
-  // Role Kasir lama tetap tersimpan di database, tetapi hak akses operasional
-  // karyawan mengikuti role Gudang. Akses POS hanya untuk Pemilik.
-  if (user.role === "cashier") return { ...user, role: "warehouse", role_label: "Karyawan" };
+  // Pertahankan role asli agar akun Kasir tidak berubah menjadi Gudang
+  // pada pemeriksaan sesi, redirect login, dan pemeriksaan hak akses.
+  if (user.role === "cashier") return { ...user, role_label: "Kasir" };
   if (user.role === "warehouse") return { ...user, role_label: "Karyawan" };
   if (user.role === "owner") return { ...user, role_label: "Pemilik" };
   return user;
@@ -4286,10 +4287,7 @@ async function requireRole(request, env, roles) {
     }
   }
   if (!user) return { user: null, response: json({ error: "Silakan login terlebih dahulu." }, 401) };
-  // Role warehouse adalah role Karyawan. Beri hak operasional yang sebelumnya
-  // dimiliki role cashier agar Karyawan dapat menjalankan modul Kasir juga.
-  const roleAllowed = roles.includes(user.role) ||
-    (user.role === "warehouse" && roles.includes("cashier"));
+  const roleAllowed = roles.includes(user.role);
   if (!roleAllowed) {
     return { user, response: json({ error: "Akses ditolak untuk peran ini." }, 403) };
   }
@@ -4786,14 +4784,14 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/support/tickets" && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     return json({ tickets: store.listSupportTickets("", true) }, 200, { "Cache-Control": "no-store" });
   }
 
   const staffTicketAttachmentMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/attachment$/);
   if (staffTicketAttachmentMatch && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const attachment = store.getSupportAttachment(decodeURIComponent(staffTicketAttachmentMatch[1]), "", true);
     if (!attachment) return json({ error: "Lampiran tidak ditemukan." }, 404);
@@ -4805,7 +4803,7 @@ async function handleApi(request, env, url) {
 
   const staffTicketMatch = path.match(/^\/api\/support\/tickets\/([^/]+)$/);
   if (staffTicketMatch && method === "GET") {
-    const { response } = await requireRole(request, env, ["owner"]);
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const ticket = store.getSupportTicket(decodeURIComponent(staffTicketMatch[1]), "", true);
     if (!ticket) return json({ error: "Laporan tidak ditemukan." }, 404);
@@ -4813,7 +4811,7 @@ async function handleApi(request, env, url) {
   }
 
   if (staffTicketMatch && method === "PATCH") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const result = store.updateSupportTicketStatus(decodeURIComponent(staffTicketMatch[1]), user, body.status, body.reason);
@@ -4823,7 +4821,7 @@ async function handleApi(request, env, url) {
 
   const staffTicketMessageMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/messages$/);
   if (staffTicketMessageMatch && method === "POST") {
-    const { user, response } = await requireRole(request, env, ["owner"]);
+    const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const result = await store.addSupportMessage(decodeURIComponent(staffTicketMessageMatch[1]), user, (await readJson(request)).message);
     if (!result.ok) return json({ error: result.error }, 400);
