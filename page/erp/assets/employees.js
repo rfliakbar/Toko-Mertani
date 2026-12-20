@@ -14,7 +14,11 @@
     const res = await fetch(path, opts);
     let data = {};
     try { data = await res.json(); } catch (e) { data = {}; }
-    if (!res.ok) throw new Error(data.error || 'Permintaan gagal. Status ' + res.status);
+    if (!res.ok) {
+      const error = new Error(data.error || 'Permintaan gagal. Status ' + res.status);
+      error.status = res.status;
+      throw error;
+    }
     return data;
   }
 
