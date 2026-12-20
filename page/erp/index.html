@@ -158,14 +158,11 @@
             <option value="year">Per Tahun</option>
           </select>
 
-          <button id="filter-refresh-btn" onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-full bg-white border border-[#16330024] text-[#163300] hover:bg-[#e2f6d5] transition">
+          <button id="filter-refresh-btn" onclick="App.refresh(true)" title="Muat ulang data" aria-label="Muat ulang data" class="p-2 rounded-full bg-white border border-[#16330024] text-[#163300] hover:bg-[#e2f6d5] transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-        </div>
-
-        <div id="export-actions" data-scroll-filter class="flex w-full items-center justify-end">
           <button id="export-csv-btn" onclick="App.exportCSV()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
+            <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i><span class="export-csv-label">Ekspor CSV</span>
           </button>
         </div>
       </div>
