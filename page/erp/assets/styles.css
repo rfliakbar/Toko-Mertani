@@ -1202,3 +1202,11 @@ body.tm-shell .weather-hero .weather-meta { color:#fff; }
 /* ERP operational summary welcome text: crisp, readable contrast in the olive theme. */
 body.tm-shell .weather-hero .weather-welcome { color:#fffdf5 !important; text-shadow:0 2px 5px rgba(32,48,19,.42); }
 body.tm-shell .weather-hero .weather-welcome #welcome-name { color:#e7f3c9 !important; font-weight:800; text-shadow:0 2px 5px rgba(32,48,19,.5); }
+
+/* AI Insight hero mengikuti palet warna ringkasan operasional dashboard */
+.ai-insight-hero {
+  background: #f2f5eb;
+  border: 1px solid #d9deca;
+  border-radius: 1rem;
+  box-shadow: none;
+}
