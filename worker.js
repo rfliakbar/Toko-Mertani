@@ -1452,6 +1452,24 @@ export class AuthStore extends DurableObject {
     );
   }
 
+  // TEMPORER: dump seluruh tabel untuk migrasi ke D1, lalu dicabut.
+  async dumpAllTables() {
+    const tables = [
+      "users", "activity_log", "customers", "catalog", "weather_snapshots",
+      "safety_stock_adjustments", "purchase_receipts", "purchase_receipt_items",
+      "purchase_receipt_attachments", "shop_orders", "support_tickets",
+      "support_ticket_messages", "customer_password_attempts", "pos_sales",
+      "web_visitors", "web_sessions", "analytics_events", "shipping_checks",
+      "shipping_quotes", "shipping_settings", "order_timeline",
+      "order_notifications", "order_prep_items", "order_reviews", "storefront_banners",
+    ];
+    const out = {};
+    for (const table of tables) {
+      out[table] = this.ctx.storage.sql.exec(`SELECT * FROM ${table}`).toArray();
+    }
+    return out;
+  }
+
   async listActivity(limit = 20) {
     return this.ctx.storage.sql
       .exec(
@@ -5896,6 +5914,13 @@ async function handleApi(request, env, url) {
       await store.log(user, "EMPLOYEE_DELETE", id);
       return json({ ok: true });
     }
+  }
+
+  // TEMPORER: dump data untuk migrasi D1 (owner), dicabut setelah ekspor.
+  if (path === "/api/admin/dump-data" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    return json({ ok: true, data: await store.dumpAllTables() });
   }
 
   if (path === "/api/activity" && method === "GET") {
