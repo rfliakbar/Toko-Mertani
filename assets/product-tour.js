@@ -302,14 +302,18 @@
   }
 
   function detectModule() {
-    var path = location.pathname.replace(/\/+$/, '') || '/';
-    if (path.indexOf('/page/erp') === 0) return 'erp';
-    if (path.indexOf('/page/kasir') === 0) return 'kasir';
-    if (path.indexOf('/page/gudang') === 0) return 'gudang';
+    var path = location.pathname.replace(/\\/+$/, '') || '/';
+    // Worker melayani URL publik pendek (/erp, /kasir, /gudang)
+    // dengan file internal /page/... tanpa mengubah URL browser.
+    if (path === '/erp' || path.indexOf('/erp/') === 0 ||
+        path.indexOf('/page/erp') === 0) return 'erp';
+    if (path === '/kasir' || path.indexOf('/kasir/') === 0 ||
+        path.indexOf('/page/kasir') === 0) return 'kasir';
+    if (path === '/gudang' || path.indexOf('/gudang/') === 0 ||
+        path.indexOf('/page/gudang') === 0) return 'gudang';
     if (path === '/toko' || path.indexOf('/toko/') === 0) return 'toko';
     return '';
   }
-
   function identityFromUser(user, fallbackRole) {
     if (!user) return null;
     var id = user.id || user.user_id || user.email || user.name;
@@ -672,6 +676,7 @@
     var actions = elt('div', 'tm-tour-actions');
     actions.appendChild(button('Mulai Tutorial', 'tm-tour-primary', function () {
       var startIndex = state.index;
+      if (check.checked) setModuleStatus('hidden');
       dismissForSession();
       closeTour();
       openSteps(startIndex);
