@@ -2318,8 +2318,37 @@
                     location.replace('/login/?next=' + encodeURIComponent(location.pathname));
                     return;
                 }
-                console.error('Validasi sesi POS gagal:', error);
-                // Error jaringan/5xx dicatat di console tanpa menampilkan card peringatan di halaman POS.
+                console.error('[POS] Validasi sesi gagal (tanpa mencatat token/cookie):', error && error.status || 'network');
+                var nameEl = document.getElementById('sidebar-user-name');
+                var roleEl = document.getElementById('sidebar-user-role');
+                var emailEl = document.getElementById('sidebar-user-email');
+                if (nameEl) nameEl.textContent = 'Profil belum tersedia';
+                if (roleEl) roleEl.textContent = 'Gagal memverifikasi akun';
+                if (emailEl) emailEl.textContent = 'Periksa koneksi';
+                var profile = document.querySelector('.tm-profile-card');
+                if (profile && !document.getElementById('pos-session-retry')) {
+                    var retry = document.createElement('button');
+                    retry.id = 'pos-session-retry'; retry.type = 'button';
+                    retry.className = 'text-[10px] text-amber-200 underline mt-1';
+                    retry.textContent = 'Coba muat profil lagi';
+                    retry.addEventListener('click', function () {
+                        retry.disabled = true;
+                        fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+                            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+                            .then(function (data) {
+                                var u = data.user || {};
+                                var display = String(u.name || u.email || 'Pengguna').trim();
+                                if (nameEl) nameEl.textContent = display;
+                                if (roleEl) roleEl.textContent = u.role_label || u.role || 'Peran belum tersedia';
+                                if (emailEl) emailEl.textContent = u.email || 'Email tidak tersedia';
+                                var av = document.getElementById('sidebar-avatar');
+                                if (av) av.textContent = display.charAt(0).toUpperCase() || 'U';
+                                retry.remove();
+                            })
+                            .catch(function (err) { console.warn('[POS] Retry profil gagal:', err); retry.disabled = false; });
+                    });
+                    profile.appendChild(retry);
+                }
             });
     })();
 
