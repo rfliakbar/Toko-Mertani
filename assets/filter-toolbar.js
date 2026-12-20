@@ -173,7 +173,7 @@
   }
 
   function destroy() {
-    document.removeEventListener('click', onTabNavigation); {
+    document.removeEventListener('click', onTabNavigation);
     roots.forEach(function (state, root) {
       if (state.frame) cancelAnimationFrame(state.frame);
       if (root === window) window.removeEventListener('scroll', state.listener);
