@@ -1197,3 +1197,8 @@ body.tm-shell .weather-hero { background-color:#6e8649; background-image:linear-
 body.tm-shell .weather-hero .weather-eyebrow { color:#f3f7e9; }
 body.tm-shell .weather-hero .weather-meta { color:#fff; }
 @media(max-width:640px){body.tm-shell #period-status p{font-size:9px;gap:.25rem .4rem}}
+
+
+/* ERP operational summary welcome text: crisp, readable contrast in the olive theme. */
+body.tm-shell .weather-hero .weather-welcome { color:#fffdf5 !important; text-shadow:0 2px 5px rgba(32,48,19,.42); }
+body.tm-shell .weather-hero .weather-welcome #welcome-name { color:#e7f3c9 !important; font-weight:800; text-shadow:0 2px 5px rgba(32,48,19,.5); }
