@@ -53,6 +53,11 @@
     </script>
 
     <style>
+        /* Keep the warehouse workspace within the viewport on desktop and mobile. */
+        html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+        .tm-shell, main, .tm-content { min-width: 0; max-width: 100%; }
+        img, canvas, svg { max-width: 100%; }
+
         /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
@@ -150,12 +155,7 @@
                     </span>
                     <span id="badge-total-items" class="warehouse-count-badge text-xs px-2 py-0.5 rounded-full font-mono">0</span>
                 </button>
-                <a href="/page/kasir/" class="nav-btn w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition" aria-label="Buka Kasir POS">
-                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                    Kasir POS
-                </a>
-
-                <button onclick="switchTab('prep')" id="nav-prep" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
+                                <button onclick="switchTab('prep')" id="nav-prep" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
                     <span class="flex items-center gap-3">
                         <i data-lucide="package-check" class="w-4 h-4"></i>
                         Persiapan Pesanan Online
