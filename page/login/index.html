@@ -437,8 +437,9 @@
       const target = new URL(next, location.origin);
       if (target.origin !== location.origin || target.username || target.password) return null;
       const rules = [
+        { pattern: /^\/page\/erp\/support\.html$/, roles: ['owner', 'cashier'] },
         { pattern: /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/, roles: ['owner'] },
-        { pattern: /^\/(?:page\/)?kasir(?:\/|$)/, roles: ['owner', 'warehouse'] },
+        { pattern: /^\/(?:page\/)?kasir(?:\/|$)/, roles: ['owner', 'cashier', 'warehouse'] },
         { pattern: /^\/(?:page\/)?gudang(?:\/|$)/, roles: ['owner', 'warehouse'] }
       ];
       const rule = rules.find((item) => item.pattern.test(target.pathname));
@@ -451,7 +452,7 @@
     owner: '/erp/',
     admin: '/erp/',
     warehouse: '/gudang/',
-    cashier: '/gudang/'
+    cashier: '/kasir/'
   };
 
   function safeLanding(user) {
