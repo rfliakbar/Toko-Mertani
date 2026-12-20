@@ -1455,6 +1455,69 @@ export class AuthStore extends DurableObject {
   /* Customer (Toko) — akun, katalog, dan pesanan                       */
   /* ------------------------------------------------------------------ */
 
+  async updateCustomerProfile(customerId, input = {}) {
+    const id = String(customerId || "");
+    const name = cleanText(input.name, 100);
+    const email = normalizeEmail(input.email);
+    const whatsapp = normalizeWhatsapp(input.phone);
+    if (name.length < 2) return { ok: false, error: "Nama minimal 2 karakter." };
+    if (!isValidEmail(email)) return { ok: false, error: "Format email tidak valid." };
+    if (!whatsapp.ok) return { ok: false, error: whatsapp.error };
+
+    const current = this.ctx.storage.sql.exec("SELECT id FROM customers WHERE id = ? LIMIT 1", id).toArray()[0];
+    if (!current) return { ok: false, error: "Akun pelanggan tidak ditemukan." };
+    const customerEmail = await this.findCustomerByEmail(email);
+    if (customerEmail && customerEmail.id !== id) return { ok: false, error: "Email sudah digunakan akun lain." };
+    if (await this.findUserByEmail(email)) return { ok: false, error: "Email sudah digunakan akun staf." };
+
+    const phone = whatsapp.value;
+    const phoneKey = phoneIdentity(phone);
+    const phoneConflict = this.ctx.storage.sql.exec(
+      "SELECT id FROM customers WHERE phone_key = ? AND id <> ? LIMIT 1", phoneKey, id
+    ).toArray()[0];
+    const legacyConflict = this.ctx.storage.sql.exec(
+      "SELECT id, phone FROM customers WHERE id <> ? AND (phone_key IS NULL OR phone_key = '')", id
+    ).toArray().some((row) => phoneIdentity(row.phone) === phoneKey);
+    if (phoneConflict || legacyConflict) return { ok: false, error: "Nomor telepon sudah digunakan akun lain." };
+
+    try {
+      this.ctx.storage.sql.exec(
+        "UPDATE customers SET name = ?, email = ?, phone = ?, phone_key = ?, updated_at = ? WHERE id = ?",
+        name, email, phone, phoneKey || null, Date.now(), id
+      );
+    } catch (error) {
+      const message = String((error && error.message) || "");
+      if (/UNIQUE constraint failed: customers\\.email/.test(message)) {
+        return { ok: false, error: "Email sudah digunakan akun lain." };
+      }
+      if (/UNIQUE constraint failed: customers\\.phone_key/.test(message)) {
+        return { ok: false, error: "Nomor telepon sudah digunakan akun lain." };
+      }
+      throw error;
+    }
+    const row = this.ctx.storage.sql.exec("SELECT * FROM customers WHERE id = ? LIMIT 1", id).toArray()[0];
+    return { ok: true, customer: publicCustomer(row) };
+  }
+
+  async changeCustomerPassword(customerId, oldPassword, newPassword) {
+    const id = String(customerId || "");
+    const row = this.ctx.storage.sql.exec("SELECT * FROM customers WHERE id = ? AND active = 1 LIMIT 1", id).toArray()[0];
+    if (!row) return { ok: false, error: "Akun pelanggan tidak ditemukan." };
+    if (typeof oldPassword !== "string" || !oldPassword || !(await verifyPassword(oldPassword, row.password_hash))) {
+      return { ok: false, error: "Password lama tidak sesuai." };
+    }
+    if (!isStrongPassword(newPassword)) {
+      return { ok: false, error: "Password baru minimal 8 karakter dan harus memuat huruf besar, huruf kecil, angka, serta simbol." };
+    }
+    if (oldPassword === newPassword) return { ok: false, error: "Password baru harus berbeda dari password lama." };
+    const passwordHash = await hashPassword(newPassword);
+    this.ctx.storage.sql.exec(
+      "UPDATE customers SET password_hash = ?, updated_at = ? WHERE id = ?",
+      passwordHash, Date.now(), id
+    );
+    return { ok: true };
+  }
+
   async findCustomerByEmail(email) {
     return this.ctx.storage.sql
       .exec("SELECT * FROM customers WHERE email = ? LIMIT 1", normalizeEmail(email))
@@ -4455,6 +4518,23 @@ async function handleApi(request, env, url) {
     const user = await currentUser(request, env, "customer");
     if (!user) return json({ user: null });
     return json({ user });
+  }
+
+  if (path === "/api/customer/profile" && method === "PATCH") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const result = await store.updateCustomerProfile(user.id, await readJson(request));
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ user: result.customer }, 200, { "Cache-Control": "no-store" });
+  }
+
+  if (path === "/api/customer/password" && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const result = await store.changeCustomerPassword(user.id, body.oldPassword, body.newPassword);
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ ok: true }, 200, { "Cache-Control": "no-store" });
   }
 
   /* ---------------- Katalog bersama ---------------- */
